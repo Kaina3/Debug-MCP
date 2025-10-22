@@ -31,7 +31,12 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+The following checks are derived from the project Constitution and MUST be satisfied:
+
+- [ ] Code Quality: Lint/format clean; complexity within limits or exception documented
+- [ ] Testing: Test plan defined; coverage target (≥ 80%) feasible and enforced in CI
+- [ ] UX Consistency: Design system or platform defaults chosen; accessibility items listed
+- [ ] Performance: Goals and constraints declared; measurement approach defined
 
 ## Project Structure
 
