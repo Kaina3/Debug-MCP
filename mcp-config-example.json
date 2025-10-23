@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "python-debug": {
+      "command": "uv",
+      "args": [
+        "run",
+        "python",
+        "-m",
+        "mcp_debug_tool.server",
+        "--workspace",
+        "/Users/andersonkaina/Desktop/self/programings/Debug-MCP"
+      ],
+      "cwd": "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 A Python debugging tool that exposes breakpoint-based debugging capabilities through a clean API and CLI, designed for integration with AI assistants and development tools.
 
+English | [日本語](README.ja.md)
+
 ## Features
 
 - **Breakpoint Debugging**: Set breakpoints and inspect local variables at runtime
@@ -28,6 +30,43 @@ uv venv
 # Install with CLI support
 uv pip install -e ".[cli]"
 ```
+
+### VS Code Copilot Integration
+
+To use this tool with GitHub Copilot in VS Code, set up the MCP server configuration.
+
+**See [VS Code Setup Guide](docs/vscode-setup.md) for detailed instructions.**
+
+**Quick Setup:**
+
+1. Create MCP config directory (macOS/Linux):
+   ```bash
+   mkdir -p ~/Library/Application\ Support/Code/User/globalStorage/github.copilot-chat
+   ```
+
+2. Edit `mcp.json` file:
+   ```json
+   {
+     "mcpServers": {
+       "python-debug": {
+         "command": "uv",
+         "args": ["run", "python", "-m", "mcp_debug_tool.server", "--workspace", "/path/to/Debug-MCP"],
+         "cwd": "/path/to/Debug-MCP",
+         "env": {"PYTHONUNBUFFERED": "1"}
+       }
+     }
+   }
+   ```
+
+3. Restart VS Code
+
+4. Use in Copilot Chat:
+   ```
+   @workspace Set a breakpoint at line 42 in src/main.py and 
+   show me the local variables at that point.
+   ```
+
+See `mcp-config-example.json` for a complete configuration example.
 
 ### CLI Usage (Recommended for Interactive Debugging)
 
@@ -150,6 +189,7 @@ Debug-MCP/
 
 ## Documentation
 
+- [VS Code Setup Guide](docs/vscode-setup.md) - How to use MCP tool with VS Code Copilot ⭐
 - [Quickstart Guide](specs/001-python-debug-tool/quickstart.md) - CLI and API usage examples
 - [Specification](specs/001-python-debug-tool/spec.md) - Complete feature specification  
 - [Data Model](specs/001-python-debug-tool/data-model.md) - Entity schemas and validation rules
