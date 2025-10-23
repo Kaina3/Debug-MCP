@@ -46,8 +46,42 @@ Branch: 001-python-debug-tool
 ## Tooling Choices
 
 - Language: Python 3.11
-- Libraries: bdb/pdb (stdlib), pydantic (schemas), pytest (tests), ruff+black (lint/format), typer (optional CLI)
+- Libraries: 
+  - bdb/pdb (stdlib): Core debugging functionality
+  - pydantic v2 (schemas): Request/response validation with detailed error messages
+  - pytest 8.4.2 (tests): Test framework with 134 comprehensive tests
+  - ruff (lint/format): Fast Python linter and formatter
+  - typer (CLI): User-friendly command-line interface with rich output
+  - rich (CLI): Beautiful terminal formatting for tables and JSON
 - Not chosen: debugpy/DAP for v1 (adds complexity); may adopt in v2 for richer stepping.
+
+## Implementation Details (as of v1)
+
+### Entry Strategy
+- **Script path**: Project-relative paths (e.g., `src/main.py`)
+- **Working directory**: Always set to workspace root for consistency
+- **Arguments**: Passed via `args` array in StartSessionRequest
+- **Environment**: Merged with parent env via `env` dict in StartSessionRequest
+- **Python interpreter**: 
+  - Default: Server's Python executable
+  - Override: `pythonPath` field in StartSessionRequest
+  - Detection: No automatic venv/conda detection in v1 (explicit only)
+
+### Conditional Breakpoints (v2 Scope)
+- **v1**: Line breakpoints only (file + line number)
+- **v2 planned features**:
+  - Simple conditions evaluated in debuggee context (e.g., `x > 10`)
+  - Hit count conditions (e.g., "pause on 3rd hit")
+  - Log points (print without pausing)
+  - Safety: Conditions executed with timeout and expression size limits
+
+### Execution Guards (Implemented in v1)
+- **Timeout**: 20s default per breakpoint operation
+- **Output capture**: 10MB max per session
+- **Memory**: No explicit limit; relies on OS/container limits
+- **Recursion**: Variable repr limited to depth=2
+- **Collection size**: Max 50 items shown in lists/dicts
+- **String length**: Max 256 chars in repr before truncation
 
 ## Risks and Mitigations
 

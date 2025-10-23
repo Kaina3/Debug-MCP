@@ -21,10 +21,11 @@ dev = [
 ]
 cli = [
     "typer>=0.9.0",
+    "rich>=13.0.0",
 ]
 
 [project.scripts]
-mcp-debug = "mcp_debug_tool.server:main"
+mcp-debug = "cli.main:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]

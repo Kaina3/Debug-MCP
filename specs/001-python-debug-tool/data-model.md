@@ -50,8 +50,36 @@
 - VariableSnapshot is produced when a BreakpointTarget is hit within a DebugSession
 
 ## Validation Rules
-- file must resolve within workspace and exist
-- line must be within file line count
-- args length ≤ 20; each arg length ≤ 512 chars
-- env keys ≤ 64 chars; values ≤ 1024 chars; max 50 entries
-- variable snapshot truncation: max depth=2, max items per container=50, max repr length=256
+
+### Path Validation
+- **File paths**: Must be project-relative (no absolute paths)
+- **Security**: Path traversal blocked (no `..` segments allowed)
+- **Existence**: File must exist within workspace root
+- **Line numbers**: Must be 1-based and within file bounds
+
+### Request Constraints
+- **Arguments**: 
+  - Max length: 20 arguments
+  - Each argument: ≤ 512 chars
+- **Environment variables**:
+  - Keys: ≤ 64 chars
+  - Values: ≤ 1024 chars
+  - Max entries: 50 key-value pairs
+
+### Variable Snapshot Limits (Safe Repr)
+- **Depth**: Max 2 levels of nesting for containers
+- **Collection size**: Max 50 items shown in lists/dicts/sets
+- **String length**: Max 256 chars in repr before truncation
+- **Truncation flag**: `isTruncated: true` when any limit hit
+
+### Execution Guards
+- **Timeout**: 20 seconds per breakpoint operation (DEFAULT_TIMEOUT_SECONDS)
+- **Output capture**: 10MB max per session
+- **Session limit**: 1000 max concurrent sessions (soft limit)
+
+### Schema Validation (Pydantic v2)
+All requests/responses validated using Pydantic models:
+- Type coercion disabled (strict mode)
+- Extra fields forbidden in requests
+- Required fields enforced
+- ValidationError raised with detailed field errors
