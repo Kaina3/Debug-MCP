@@ -304,6 +304,119 @@ class SessionManager:
                         "type": type(e).__name__,
                         "message": str(e),
                     },
+                    )
+
+    def continue_execution(
+        self, session_id: str, request: BreakpointRequest
+    ) -> BreakpointResponse:
+        """
+        Continue execution to next breakpoint within same session.
+
+        Args:
+            session_id: Session ID
+            request: Breakpoint request with file and line
+
+        Returns:
+            Breakpoint response with locals at next breakpoint
+
+        Raises:
+            KeyError: If session not found
+            ValueError: If file/line is invalid
+        """
+        session = self.get_session(session_id)
+
+        # Validate breakpoint location
+        breakpoint_path = resolve_workspace_path(self.workspace_root, request.file)
+        validate_file_and_line(breakpoint_path, request.line)
+
+        # Session must be paused (from previous breakpoint)
+        if session.status != SessionStatus.PAUSED:
+            return BreakpointResponse(
+                hit=False,
+                completed=False,
+                error={
+                    "type": "InvalidStateError",
+                    "message": f"Cannot continue from state: {session.status}",
+                },
+            )
+
+        # Process must be running
+        if not session.process or not session.process.is_alive():
+            return BreakpointResponse(
+                hit=False,
+                completed=False,
+                error={
+                    "type": "SessionError",
+                    "message": "Debug process is not running",
+                },
+            )
+
+        # Update status
+        session.update_status(SessionStatus.RUNNING)
+
+        # Send continue command with next breakpoint
+        with Timer() as timer:
+            try:
+                command = {
+                    "command": "continue",
+                    "file": str(breakpoint_path),
+                    "line": request.line,
+                }
+                session.conn.send(command)
+
+                # Wait for response with timeout
+                if session.conn.poll(timeout=DEFAULT_TIMEOUT_SECONDS):
+                    response_data = session.conn.recv()
+
+                    if response_data["status"] == "error":
+                        session.update_status(SessionStatus.ERROR)
+                        return BreakpointResponse(
+                            hit=False,
+                            completed=False,
+                            error={
+                                "type": "ExecutionError",
+                                "message": response_data["message"],
+                            },
+                        )
+
+                    # Parse response
+                    data = response_data["data"]
+                    response = BreakpointResponse(**data)
+
+                    # Update session state
+                    if response.hit:
+                        session.update_breakpoint(request.file, request.line)
+                        session.update_status(SessionStatus.PAUSED)
+                    elif response.completed:
+                        session.update_status(SessionStatus.COMPLETED)
+                    elif response.error:
+                        session.update_status(SessionStatus.ERROR)
+
+                    session.update_timings(timer.elapsed_ms)
+
+                    return response
+
+                else:
+                    # Timeout
+                    session.update_status(SessionStatus.ERROR)
+                    return BreakpointResponse(
+                        hit=False,
+                        completed=False,
+                        error={
+                            "type": "TimeoutError",
+                            "message": f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
+                        },
+                    )
+
+            except Exception as e:
+                session.update_status(SessionStatus.ERROR)
+                return BreakpointResponse(
+                    hit=False,
+                    completed=False,
+                    error={
+                        "type": type(e).__name__,
+                        "message": str(e),
+                    },
                 )
 
     def cleanup_all(self) -> None:

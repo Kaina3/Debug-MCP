@@ -9,11 +9,8 @@ the debugger's ability to pause and capture locals.
 def calculate_sum(numbers):
     """Calculate sum with multiple variables to inspect."""
     total = 0
-    count = 0
     for num in numbers:
         total += num  # Breakpoint location 1: line 13
-        count += 1
-    average = total / count if count > 0 else 0
     return total
 
 
@@ -36,11 +33,11 @@ def main():
     # Additional calculations
     final_value = result * 2  # Breakpoint location 5: line 36
     print(f"Final: {final_value}")
-    
+
     # Test with dictionary
     config = {"mode": "debug", "level": 2}  # Breakpoint location 6: line 40
     print(f"Config: {config}")
-    
+
     return final_value
 
 

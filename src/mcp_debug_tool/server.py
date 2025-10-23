@@ -107,17 +107,10 @@ class MCPServer:
         Returns:
             Continue response
         """
-        # This is a placeholder - full implementation in Phase 4
         session_id = params["sessionId"]
-        # Verify session exists
-        self.session_manager.get_session(session_id)
+        request = BreakpointRequest(file=params["file"], line=params["line"])
 
-        # TODO: Implement actual continue logic in Phase 4
-        return ContinueResponse(
-            hit=False,
-            completed=True,
-            error={"type": "NotImplemented", "message": "Continue execution not yet implemented"},
-        )
+        return self.session_manager.continue_execution(session_id, request)
 
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any]:
         """

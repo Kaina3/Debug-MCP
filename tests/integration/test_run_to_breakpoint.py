@@ -4,7 +4,6 @@ Integration tests for run_to_breakpoint functionality.
 Tests the full flow from session creation to breakpoint hit.
 """
 
-from pathlib import Path
 
 import pytest
 

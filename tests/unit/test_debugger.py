@@ -7,8 +7,6 @@ Tests breakpoint functionality and variable capture.
 import tempfile
 from pathlib import Path
 
-import pytest
-
 from mcp_debug_tool.debugger import DebugController
 
 

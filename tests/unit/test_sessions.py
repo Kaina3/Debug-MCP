@@ -2,12 +2,12 @@
 Unit tests for session manager.
 """
 
-import pytest
-from pathlib import Path
 from uuid import UUID
 
-from mcp_debug_tool.sessions import SessionManager, DebugSession
-from mcp_debug_tool.schemas import StartSessionRequest, SessionStatus
+import pytest
+
+from mcp_debug_tool.schemas import SessionStatus, StartSessionRequest
+from mcp_debug_tool.sessions import SessionManager
 
 
 @pytest.fixture
@@ -157,3 +157,125 @@ def test_update_timings(session_manager, sample_script):
     session.update_timings(50.2)
     assert session.timings.lastRunMs == 50.2
     assert session.timings.totalCpuTimeMs == pytest.approx(150.7)
+
+
+class TestSessionStateTransitions:
+    """Tests for session state transitions."""
+
+    def test_idle_to_running_transition(self, session_manager, sample_script):
+        """Test transition from idle to running state."""
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        assert session.status == SessionStatus.IDLE
+
+        session.update_status(SessionStatus.RUNNING)
+        assert session.status == SessionStatus.RUNNING
+
+    def test_running_to_paused_transition(self, session_manager, sample_script):
+        """Test transition from running to paused state."""
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        session.update_status(SessionStatus.RUNNING)
+        session.update_status(SessionStatus.PAUSED)
+
+        assert session.status == SessionStatus.PAUSED
+
+    def test_paused_to_running_transition(self, session_manager, sample_script):
+        """Test transition from paused back to running (continue operation)."""
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        session.update_status(SessionStatus.RUNNING)
+        session.update_status(SessionStatus.PAUSED)
+        session.update_status(SessionStatus.RUNNING)
+
+        assert session.status == SessionStatus.RUNNING
+
+    def test_running_to_completed_transition(self, session_manager, sample_script):
+        """Test transition from running to completed state."""
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        session.update_status(SessionStatus.RUNNING)
+        session.update_status(SessionStatus.COMPLETED)
+
+        assert session.status == SessionStatus.COMPLETED
+
+    def test_any_state_to_error_transition(self, session_manager, sample_script):
+        """Test transition to error state from any state."""
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+
+        # Idle to error
+        session.update_status(SessionStatus.ERROR)
+        assert session.status == SessionStatus.ERROR
+
+        # Running to error
+        session.update_status(SessionStatus.RUNNING)
+        session.update_status(SessionStatus.ERROR)
+        assert session.status == SessionStatus.ERROR
+
+    def test_state_updates_timestamp(self, session_manager, sample_script):
+        """Test that state updates refresh the updated_at timestamp."""
+        import time
+
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        initial_time = session.updated_at
+
+        # Wait a bit and update status
+        time.sleep(0.01)
+        session.update_status(SessionStatus.RUNNING)
+
+        assert session.updated_at > initial_time
+
+    def test_breakpoint_update_updates_timestamp(
+        self, session_manager, sample_script
+    ):
+        """Test that breakpoint updates refresh the updated_at timestamp."""
+        import time
+
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        initial_time = session.updated_at
+
+        time.sleep(0.01)
+        session.update_breakpoint("test.py", 10)
+
+        assert session.updated_at > initial_time
+
+    def test_timings_update_updates_timestamp(self, session_manager, sample_script):
+        """Test that timing updates refresh the updated_at timestamp."""
+        import time
+
+        request = StartSessionRequest(entry="test_script.py")
+        response = session_manager.create_session(request)
+        session_id = response.sessionId
+
+        session = session_manager.get_session(session_id)
+        initial_time = session.updated_at
+
+        time.sleep(0.01)
+        session.update_timings(100.0)
+
+        assert session.updated_at > initial_time
+

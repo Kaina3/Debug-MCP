@@ -90,10 +90,17 @@ class DebugRunner:
         Handle continue command.
 
         Args:
-            message: Command message
+            message: Command message with file and line for next breakpoint
         """
         try:
-            response = self.debugger.continue_execution()
+            file = message.get("file")
+            line = message.get("line")
+
+            if not file or not line:
+                self._send_error("Continue requires file and line parameters")
+                return
+
+            response = self.debugger.continue_execution(file, line)
             self.conn.send({"status": "success", "data": response.model_dump()})
 
         except Exception as e:

@@ -27,6 +27,10 @@ class DebugController(bdb.Bdb):
         self.current_locals: dict[str, Any] = {}
         self.execution_completed = False
         self.execution_error: dict[str, Any] | None = None
+        self.globals_dict: dict[str, Any] = {}  # Persistent globals for continue
+        self.script_code = None  # Compiled code for continue
+        self.script_path: Path | None = None  # Script path for reference
+        self.in_continue = False  # Flag to distinguish continue vs new run
 
     def user_line(self, frame):
         """Called when debugger stops at a line."""
@@ -133,7 +137,7 @@ class DebugController(bdb.Bdb):
         Returns:
             Response with breakpoint hit status and locals
         """
-        # Reset state
+        # Reset state for new breakpoint
         self.breakpoint_hit = False
         self.current_frame = None
         self.current_locals = {}
@@ -143,19 +147,35 @@ class DebugController(bdb.Bdb):
         # Set target breakpoint
         self.target_breakpoint = (str(file), line)
 
-        # Run the script
+        # Only read and compile if this is the first run (globals empty)
+        if not self.globals_dict:
+            # Load script for the first time
+            try:
+                with open(script_path) as f:
+                    code = f.read()
+
+                # Compile code
+                compiled = compile(code, str(script_path), "exec")
+                self.script_code = compiled
+                self.script_path = script_path
+
+                # Initialize globals
+                self.globals_dict = {
+                    "__name__": "__main__",
+                    "__file__": str(script_path),
+                }
+
+            except Exception as e:
+                self.execution_error = {
+                    "type": type(e).__name__,
+                    "message": str(e),
+                    "traceback": "",
+                }
+                return self._build_breakpoint_response()
+
+        # Run the script under debugger
         try:
-            with open(script_path) as f:
-                code = f.read()
-
-            # Compile and run under debugger
-            compiled = compile(code, str(script_path), "exec")
-            globals_dict = {
-                "__name__": "__main__",
-                "__file__": str(script_path),
-            }
-
-            self.run(compiled, globals_dict)
+            self.run(self.script_code, self.globals_dict)
 
             if not self.breakpoint_hit:
                 self.execution_completed = True
@@ -170,19 +190,51 @@ class DebugController(bdb.Bdb):
         # Build response
         return self._build_breakpoint_response()
 
-    def continue_execution(self) -> ContinueResponse:
+    def continue_execution(self, file: str, line: int) -> ContinueResponse:
         """
-        Continue execution to next breakpoint.
+        Continue execution to next breakpoint within the same session.
+
+        Args:
+            file: File path for next breakpoint (absolute)
+            line: Line number for next breakpoint (1-based)
 
         Returns:
-            Response with hit status and locals
+            Response with hit status and locals at next breakpoint
         """
-        # Reset hit flag but keep target
-        self.breakpoint_hit = False
-        self.current_locals = {}
+        if not self.globals_dict:
+            return ContinueResponse(
+                hit=False,
+                completed=True,
+                error={
+                    "type": "SessionError",
+                    "message": "No active execution context. Run to breakpoint first.",
+                },
+            )
 
-        # Continue execution
-        self.set_continue()
+        # Reset hit flag and locals but keep globals
+        self.breakpoint_hit = False
+        self.current_frame = None
+        self.current_locals = {}
+        self.execution_error = None
+
+        # Set new target breakpoint
+        self.target_breakpoint = (str(file), line)
+
+        # Continue execution with stored code and globals
+        try:
+            # Reset debugger state to continue from where we left off
+            self.reset()
+            self.run(self.script_code, self.globals_dict)
+
+            if not self.breakpoint_hit:
+                self.execution_completed = True
+
+        except Exception as e:
+            self.execution_error = {
+                "type": type(e).__name__,
+                "message": str(e),
+                "traceback": "",
+            }
 
         # Build response
         return self._build_continue_response()

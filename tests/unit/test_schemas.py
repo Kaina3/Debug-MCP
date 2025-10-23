@@ -10,7 +10,6 @@ from pydantic import ValidationError
 from mcp_debug_tool.schemas import (
     BreakpointRequest,
     BreakpointResponse,
-    SessionStatus,
     StartSessionRequest,
     StartSessionResponse,
     VariableValue,
