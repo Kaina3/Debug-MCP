@@ -1,0 +1,119 @@
+# Tasks: Debug Insight (Python Debugging MCP Tool)
+
+Below is a phased, small, and testable checklist ordered Setup → Foundational → User Stories (US1–US3) → Polish. Each task follows the "- [ ] T### [P?] [USx?] Description with file path" format. [P] marks tasks that can run in parallel; [USx] indicates the related user story.
+
+## Phase 1: Setup
+
+- [ ] T001 Create src directory for package: src/mcp_debug_tool/
+- [ ] T002 Create tests directory layout (unit/integration): tests/{unit,integration}/
+- [ ] T003 Add package initializer: src/mcp_debug_tool/__init__.py
+- [ ] T004 Add utility module scaffold (safe path resolution / limit constants): src/mcp_debug_tool/utils.py
+- [ ] T005 Add schema scaffold (Pydantic base models): src/mcp_debug_tool/schemas.py
+- [ ] T006 Add sample script scaffold (for integration tests): tests/integration/samples/buggy_script.py
+- [ ] T007 Add pytest config file (markers/paths): pytest.ini
+- [ ] T008 Add ruff config file (minimal rules): ruff.toml
+
+## Phase 2: Foundational
+
+- [ ] T009 Session manager skeleton (ID/state/create/destroy): src/mcp_debug_tool/sessions.py
+- [ ] T010 Debugger controller skeleton (bdb-based): src/mcp_debug_tool/debugger.py
+- [ ] T011 Runner subprocess entry scaffold (initialize IPC): src/mcp_debug_tool/runner.py
+- [ ] T012 MCP server skeleton (stdio endpoint / method registry): src/mcp_debug_tool/server.py
+- [ ] T013 Logging foundation (record request/response/timings): src/mcp_debug_tool/utils.py
+- [ ] T014 Execution guard settings (timeouts/output cap/depth limits): src/mcp_debug_tool/utils.py
+- [ ] T015 Baseline session state API (state): src/mcp_debug_tool/sessions.py
+- [ ] T016 Baseline session end API (end): src/mcp_debug_tool/sessions.py
+- [ ] T017 Wire state/end handlers into server: src/mcp_debug_tool/server.py
+- [ ] T018 Align OpenAPI contract basics (endpoints/property names): specs/001-python-debug-tool/contracts/openapi.yaml
+
+## Phase 3: User Story 1 (P1) — Run to breakpoint and capture locals
+
+- [ ] T019 [US1] Implement start session (validate entry/args/env/pythonPath → create): src/mcp_debug_tool/sessions.py
+- [ ] T020 [P] [US1] Implement start session handler (/sessions POST): src/mcp_debug_tool/server.py
+- [ ] T021 [US1] Implement run_to_breakpoint (set breakpoint / run / pause): src/mcp_debug_tool/debugger.py
+- [ ] T022 [US1] Execute entry in runner (apply args/env; lock workspace cwd): src/mcp_debug_tool/runner.py
+- [ ] T023 [US1] Capture variable snapshot (safe repr / depth & item limits): src/mcp_debug_tool/debugger.py
+- [ ] T024 [P] [US1] Finalize snapshot Pydantic models (types / truncation flags): src/mcp_debug_tool/schemas.py
+- [ ] T025 [US1] Validate path/line (existence and range): src/mcp_debug_tool/utils.py
+- [ ] T026 [P] [US1] Implement breakpoint handler (/sessions/{id}/breakpoint POST): src/mcp_debug_tool/server.py
+- [ ] T027 [P] [US1] Unit: schema validation (request/response/limits): tests/unit/test_schemas.py
+- [ ] T028 [P] [US1] Unit: debugger stops at single breakpoint and captures locals: tests/unit/test_debugger.py
+- [ ] T029 [P] [US1] Integration: run_to_breakpoint returns expected locals: tests/integration/test_run_to_breakpoint.py
+- [ ] T030 [P] [US1] Improve integration sample (two breakpoint locations): tests/integration/samples/buggy_script.py
+
+## Phase 4: User Story 2 (P2) — Continue within the same session
+
+- [ ] T031 [US2] Implement continue (run to next breakpoint): src/mcp_debug_tool/debugger.py
+- [ ] T032 [P] [US2] Continue handler (/sessions/{id}/continue POST): src/mcp_debug_tool/server.py
+- [ ] T033 [US2] Update session state (lastBreakpoint/timings): src/mcp_debug_tool/sessions.py
+- [ ] T034 [P] [US2] Unit: continue reaches next breakpoint: tests/unit/test_debugger_continue.py
+- [ ] T035 [P] [US2] Integration: reaches second breakpoint: tests/integration/test_continue_to_next_breakpoint.py
+- [ ] T036 [P] [US2] Unit: session state transitions: tests/unit/test_sessions.py
+
+## Phase 5: User Story 3 (P3) — Error visibility and termination reasons
+
+- [ ] T037 [US3] Structured error schema (type/message/truncated traceback): src/mcp_debug_tool/schemas.py
+- [ ] T038 [US3] Exception capture and safe traceback truncation: src/mcp_debug_tool/runner.py
+- [ ] T039 [P] [US3] Map invalid input errors (bad file/line) to responses: src/mcp_debug_tool/server.py
+- [ ] T040 [US3] Apply execution guards (timeout/output cap forced termination): src/mcp_debug_tool/runner.py
+- [ ] T041 [P] [US3] Unit: structured error for invalid input: tests/unit/test_validation_errors.py
+- [ ] T042 [P] [US3] Unit: forced-termination reports for timeout/output cap: tests/unit/test_guards.py
+- [ ] T043 [P] [US3] Integration: structured error when an exception occurs before breakpoint: tests/integration/test_error_before_breakpoint.py
+- [ ] T044 [P] [US3] Integration: error report for invalid line/file: tests/integration/test_invalid_location.py
+- [ ] T045 [P] [US3] Integration: error report when timeout triggers: tests/integration/test_timeout.py
+- [ ] T046 [P] [US3] Unit: response shape consistency: tests/unit/test_response_shapes.py
+
+## Final Phase: Polish & Cross-Cutting
+
+- [ ] T047 [P] Flesh out OpenAPI example responses (locals/error examples): specs/001-python-debug-tool/contracts/openapi.yaml
+- [ ] T048 [P] Create Typer CLI skeleton: src/cli/main.py
+- [ ] T049 [P] CLI: add start-session command: src/cli/main.py
+- [ ] T050 [P] CLI: add run-to-breakpoint command: src/cli/main.py
+- [ ] T051 [P] CLI: add continue command: src/cli/main.py
+- [ ] T052 [P] CLI: add state/end commands: src/cli/main.py
+- [ ] T053 [P] CLI: output format toggle (JSON/table): src/cli/main.py
+- [ ] T054 [P] Add CLI usage examples to Quickstart: specs/001-python-debug-tool/quickstart.md
+- [ ] T055 [P] Update research decisions (entry strategy / interpreter selection / conditional BP in v2): specs/001-python-debug-tool/research.md
+- [ ] T056 [P] Update data model (limits / validation rules): specs/001-python-debug-tool/data-model.md
+- [ ] T057 [P] Create README (how to run, safety, limits): README.md
+- [ ] T058 [P] Developer guide (Python 3.11, venv, ruff, pytest): docs/development.md
+- [ ] T059 [P] Performance/limits tuning guide: docs/performance-tuning.md
+- [ ] T060 [P] Roadmap (v2: conditional BP, module execution, pytest target): docs/roadmap.md
+
+---
+
+## Dependencies and execution order
+
+- Phase order: Setup → Foundational → US1 → US2 → US3 → Polish
+- Representative dependencies:
+  - T020 depends on T019 (session creation must exist first)
+  - T026 depends on T021–T025 (run-to-breakpoint, validation, and schema in place)
+  - T032 depends on T031 (continue logic implemented first)
+  - T039/T040 depend on T037–T038 (error shapes and capture in place)
+
+## Parallel execution examples per story
+
+- US1: Run T020, T024, T026, T027, T028, T029, T030 in parallel (separate files/independent tests)
+- US2: Run T032, T034, T035, T036 in parallel
+- US3: Run T039 and T041–T046 in parallel
+
+## Implementation strategy (MVP → incremental)
+
+- MVP: Complete US1 (T019–T030) to support "run to a line and return locals"
+- Next: Add US2 for continue; add US3 for error visibility and hardening
+- Polish: Add CLI and documentation/contract refinements
+
+## Report
+
+- Total task count: 60
+- Task count per user story:
+  - US1: 12
+  - US2: 6
+  - US3: 10
+- Parallelizable tasks ([P]): 32
+- Independent test criteria (each story)
+  - US1: A single run_to_breakpoint request returns expected locals on first attempt
+  - US2: continue within the same session returns locals at the next breakpoint
+  - US3: not-reached/exception/timeout/invalid-input are returned as typed structured responses
+- Suggested MVP scope: US1 (all Phase 3 tasks)
+- Format validation: All tasks follow "- [ ] T### [P?] [USx?] Description with file path"

@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Python Debugging MCP Tool API
+  version: 0.1.0
+paths:
+  /sessions:
+    post:
+      summary: Start a new debug session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entry:
+                  type: string
+                  description: Project-relative script path
+                args:
+                  type: array
+                  items:
+                    type: string
+                env:
+                  type: object
+                  additionalProperties:
+                    type: string
+                pythonPath:
+                  type: string
+                  description: Optional absolute path to Python interpreter
+              required: [entry]
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+  /sessions/{sessionId}/breakpoint:
+    post:
+      summary: Run to a breakpoint
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                line:
+                  type: integer
+                  minimum: 1
+              required: [file, line]
+      responses:
+        '200':
+          description: Breakpoint result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hit:
+                    type: boolean
+                  frameInfo:
+                    type: object
+                    properties:
+                      file:
+                        type: string
+                      line:
+                        type: integer
+                  locals:
+                    type: object
+  /sessions/{sessionId}/continue:
+    post:
+      summary: Continue execution to next breakpoint
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Continue result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hit:
+                    type: boolean
+                  completed:
+                    type: boolean
+                  frameInfo:
+                    type: object
+                    properties:
+                      file:
+                        type: string
+                      line:
+                        type: integer
+                  locals:
+                    type: object
+  /sessions/{sessionId}:
+    get:
+      summary: Get session state
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  lastBreakpoint:
+                    type: object
+                    properties:
+                      file:
+                        type: string
+                      line:
+                        type: integer
+    delete:
+      summary: End session
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ended
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ended:
+                    type: boolean
