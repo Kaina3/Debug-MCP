@@ -171,7 +171,7 @@ breakpoint_here = True  # Line 5 - never reached
             # Breakpoint should not be hit due to exception
             assert response.hit is False
             assert response.error is not None
-            assert response.error["type"] == "ZeroDivisionError"
+            assert response.error.type == "ZeroDivisionError"
 
         finally:
             script_path.unlink()

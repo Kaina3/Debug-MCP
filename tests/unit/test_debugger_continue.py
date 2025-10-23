@@ -26,7 +26,7 @@ class TestDebuggerContinue:
 
             assert response.hit is False
             assert response.error is not None
-            assert "No active execution context" in response.error["message"]
+            assert "No active execution context" in response.error.message
 
         finally:
             script_path.unlink()
@@ -52,7 +52,7 @@ z = 2  # Line 4 - second breakpoint (not reached)
             response2 = debugger.continue_execution(str(script_path), 4)
             assert response2.hit is False
             assert response2.error is not None
-            assert "ZeroDivisionError" in response2.error["type"]
+            assert "ZeroDivisionError" in response2.error.type
 
         finally:
             script_path.unlink()

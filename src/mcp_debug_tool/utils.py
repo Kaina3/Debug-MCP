@@ -190,3 +190,30 @@ class Timer:
     def __exit__(self, *args):
         self.elapsed_ms = (time.time() - self.start_time) * 1000
 
+
+def format_traceback(exc_type, exc_value, exc_tb, max_frames: int = 10, max_length: int = 2048) -> str:
+    """
+    Format exception traceback with frame and length limits.
+
+    Args:
+        exc_type: Exception type
+        exc_value: Exception value
+        exc_tb: Traceback object
+        max_frames: Maximum number of frames to include
+        max_length: Maximum total length of traceback string
+
+    Returns:
+        Formatted and truncated traceback string
+    """
+    import traceback
+
+    # Format the traceback
+    lines = traceback.format_exception(exc_type, exc_value, exc_tb, limit=max_frames)
+    full_traceback = "".join(lines)
+
+    # Truncate if too long
+    if len(full_traceback) > max_length:
+        return full_traceback[:max_length] + "\n... (truncated)"
+
+    return full_traceback
+

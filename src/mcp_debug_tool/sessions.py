@@ -16,6 +16,7 @@ from .schemas import (
     BreakpointResponse,
     BreakpointTarget,
     EndSessionResponse,
+    ExecutionError,
     SessionStateResponse,
     SessionStatus,
     SessionTimings,
@@ -260,10 +261,10 @@ class SessionManager:
                         return BreakpointResponse(
                             hit=False,
                             completed=False,
-                            error={
-                                "type": "ExecutionError",
-                                "message": response_data["message"],
-                            },
+                            error=ExecutionError(
+                                type="ExecutionError",
+                                message=response_data["message"],
+                            ),
                         )
 
                     # Parse response
@@ -289,10 +290,10 @@ class SessionManager:
                     return BreakpointResponse(
                         hit=False,
                         completed=False,
-                        error={
-                            "type": "TimeoutError",
-                            "message": f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
-                        },
+                        error=ExecutionError(
+                            type="TimeoutError",
+                            message=f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
+                        ),
                     )
 
             except Exception as e:
@@ -300,10 +301,10 @@ class SessionManager:
                 return BreakpointResponse(
                     hit=False,
                     completed=False,
-                    error={
-                        "type": type(e).__name__,
-                        "message": str(e),
-                    },
+                    error=ExecutionError(
+                        type=type(e).__name__,
+                        message=str(e),
+                    ),
                     )
 
     def continue_execution(
@@ -334,10 +335,10 @@ class SessionManager:
             return BreakpointResponse(
                 hit=False,
                 completed=False,
-                error={
-                    "type": "InvalidStateError",
-                    "message": f"Cannot continue from state: {session.status}",
-                },
+                error=ExecutionError(
+                    type="InvalidStateError",
+                    message=f"Cannot continue from state: {session.status}",
+                ),
             )
 
         # Process must be running
@@ -345,10 +346,10 @@ class SessionManager:
             return BreakpointResponse(
                 hit=False,
                 completed=False,
-                error={
-                    "type": "SessionError",
-                    "message": "Debug process is not running",
-                },
+                error=ExecutionError(
+                    type="SessionError",
+                    message="Debug process is not running",
+                ),
             )
 
         # Update status
@@ -373,10 +374,10 @@ class SessionManager:
                         return BreakpointResponse(
                             hit=False,
                             completed=False,
-                            error={
-                                "type": "ExecutionError",
-                                "message": response_data["message"],
-                            },
+                            error=ExecutionError(
+                                type="ExecutionError",
+                                message=response_data["message"],
+                            ),
                         )
 
                     # Parse response
@@ -402,10 +403,10 @@ class SessionManager:
                     return BreakpointResponse(
                         hit=False,
                         completed=False,
-                        error={
-                            "type": "TimeoutError",
-                            "message": f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
-                        },
+                        error=ExecutionError(
+                            type="TimeoutError",
+                            message=f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
+                        ),
                     )
 
             except Exception as e:
@@ -413,10 +414,10 @@ class SessionManager:
                 return BreakpointResponse(
                     hit=False,
                     completed=False,
-                    error={
-                        "type": type(e).__name__,
-                        "message": str(e),
-                    },
+                    error=ExecutionError(
+                        type=type(e).__name__,
+                        message=str(e),
+                    ),
                 )
 
     def cleanup_all(self) -> None:

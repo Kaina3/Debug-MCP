@@ -72,6 +72,13 @@ class FrameInfo(BaseModel):
     line: int
 
 
+class ExecutionError(BaseModel):
+    """Structured error information."""
+    type: str = Field(..., description="Error type (e.g., 'SyntaxError', 'TimeoutError')")
+    message: str = Field(..., description="Error message")
+    traceback: str | None = Field(default=None, description="Truncated traceback")
+
+
 class VariableValue(BaseModel):
     """Representation of a variable value."""
     name: str
@@ -92,7 +99,7 @@ class BreakpointResponse(BaseModel):
     frameInfo: FrameInfo | None = None
     locals: dict[str, Any] | None = None
     completed: bool = False
-    error: dict[str, Any] | None = None
+    error: ExecutionError | None = None
 
 
 class ContinueResponse(BaseModel):
@@ -101,7 +108,7 @@ class ContinueResponse(BaseModel):
     completed: bool
     frameInfo: FrameInfo | None = None
     locals: dict[str, Any] | None = None
-    error: dict[str, Any] | None = None
+    error: ExecutionError | None = None
 
 
 class BreakpointTarget(BaseModel):

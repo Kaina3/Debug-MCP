@@ -141,15 +141,18 @@ class TestBreakpointResponse:
         assert response.locals is None
 
     def test_error_response(self):
-        """Test response with error."""
+        """Test error response structure."""
+        from mcp_debug_tool.schemas import ExecutionError
+        
         response = BreakpointResponse(
             hit=False,
             completed=False,
-            error={"type": "ValueError", "message": "Invalid input"},
+            error=ExecutionError(type="ValueError", message="Invalid input"),
         )
         assert response.hit is False
         assert response.error is not None
-        assert response.error["type"] == "ValueError"
+        assert response.error.type == "ValueError"
+        assert response.error.message == "Invalid input"
 
 
 class TestVariableValue:

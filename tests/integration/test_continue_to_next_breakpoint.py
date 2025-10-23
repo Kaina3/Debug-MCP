@@ -109,7 +109,7 @@ class TestContinueToNextBreakpoint:
 
         assert response.hit is False
         assert response.error is not None
-        assert "InvalidStateError" in response.error["type"]
+        assert "InvalidStateError" in response.error.type
 
         # Clean up
         session_manager.end_session(session_id)

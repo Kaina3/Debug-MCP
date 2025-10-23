@@ -8,8 +8,8 @@ import bdb
 from pathlib import Path
 from typing import Any
 
-from .schemas import BreakpointResponse, ContinueResponse, FrameInfo
-from .utils import MAX_CONTAINER_ITEMS, MAX_DEPTH, safe_repr
+from .schemas import BreakpointResponse, ContinueResponse, ExecutionError, FrameInfo
+from .utils import MAX_CONTAINER_ITEMS, MAX_DEPTH, format_traceback, safe_repr
 
 
 class DebugController(bdb.Bdb):
@@ -55,11 +55,12 @@ class DebugController(bdb.Bdb):
     def user_exception(self, frame, exc_info):
         """Called when an exception occurs."""
         exc_type, exc_value, exc_tb = exc_info
-        self.execution_error = {
-            "type": exc_type.__name__,
-            "message": str(exc_value),
-            "traceback": self._format_traceback(exc_tb),
-        }
+        traceback_str = format_traceback(exc_type, exc_value, exc_tb, max_frames=10, max_length=2048)
+        self.execution_error = ExecutionError(
+            type=exc_type.__name__,
+            message=str(exc_value),
+            traceback=traceback_str,
+        )
         self.set_continue()
 
     def _capture_locals(self, frame) -> dict[str, Any]:
@@ -166,11 +167,13 @@ class DebugController(bdb.Bdb):
                 }
 
             except Exception as e:
-                self.execution_error = {
-                    "type": type(e).__name__,
-                    "message": str(e),
-                    "traceback": "",
-                }
+                import sys
+                traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=10, max_length=2048)
+                self.execution_error = ExecutionError(
+                    type=type(e).__name__,
+                    message=str(e),
+                    traceback=traceback_str,
+                )
                 return self._build_breakpoint_response()
 
         # Run the script under debugger
@@ -181,11 +184,13 @@ class DebugController(bdb.Bdb):
                 self.execution_completed = True
 
         except Exception as e:
-            self.execution_error = {
-                "type": type(e).__name__,
-                "message": str(e),
-                "traceback": "",
-            }
+            import sys
+            traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=10, max_length=2048)
+            self.execution_error = ExecutionError(
+                type=type(e).__name__,
+                message=str(e),
+                traceback=traceback_str,
+            )
 
         # Build response
         return self._build_breakpoint_response()
@@ -205,10 +210,10 @@ class DebugController(bdb.Bdb):
             return ContinueResponse(
                 hit=False,
                 completed=True,
-                error={
-                    "type": "SessionError",
-                    "message": "No active execution context. Run to breakpoint first.",
-                },
+                error=ExecutionError(
+                    type="SessionError",
+                    message="No active execution context. Run to breakpoint first.",
+                ),
             )
 
         # Reset hit flag and locals but keep globals
@@ -230,11 +235,13 @@ class DebugController(bdb.Bdb):
                 self.execution_completed = True
 
         except Exception as e:
-            self.execution_error = {
-                "type": type(e).__name__,
-                "message": str(e),
-                "traceback": "",
-            }
+            import sys
+            traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=10, max_length=2048)
+            self.execution_error = ExecutionError(
+                type=type(e).__name__,
+                message=str(e),
+                traceback=traceback_str,
+            )
 
         # Build response
         return self._build_continue_response()

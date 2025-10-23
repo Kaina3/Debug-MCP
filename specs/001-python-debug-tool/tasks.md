@@ -43,20 +43,20 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 
 ## Phase 4: User Story 2 (P2) — Continue within the same session
 
-- [ ] T031 [US2] Implement continue (run to next breakpoint): src/mcp_debug_tool/debugger.py
-- [ ] T032 [P] [US2] Continue handler (/sessions/{id}/continue POST): src/mcp_debug_tool/server.py
-- [ ] T033 [US2] Update session state (lastBreakpoint/timings): src/mcp_debug_tool/sessions.py
-- [ ] T034 [P] [US2] Unit: continue reaches next breakpoint: tests/unit/test_debugger_continue.py
-- [ ] T035 [P] [US2] Integration: reaches second breakpoint: tests/integration/test_continue_to_next_breakpoint.py
-- [ ] T036 [P] [US2] Unit: session state transitions: tests/unit/test_sessions.py
+- [X] T031 [US2] Implement continue (run to next breakpoint): src/mcp_debug_tool/debugger.py
+- [X] T032 [P] [US2] Continue handler (/sessions/{id}/continue POST): src/mcp_debug_tool/server.py
+- [X] T033 [US2] Update session state (lastBreakpoint/timings): src/mcp_debug_tool/sessions.py
+- [X] T034 [P] [US2] Unit: continue reaches next breakpoint: tests/unit/test_debugger_continue.py
+- [X] T035 [P] [US2] Integration: reaches second breakpoint: tests/integration/test_continue_to_next_breakpoint.py
+- [X] T036 [P] [US2] Unit: session state transitions: tests/unit/test_sessions.py
 
 ## Phase 5: User Story 3 (P3) — Error visibility and termination reasons
 
-- [ ] T037 [US3] Structured error schema (type/message/truncated traceback): src/mcp_debug_tool/schemas.py
-- [ ] T038 [US3] Exception capture and safe traceback truncation: src/mcp_debug_tool/runner.py
-- [ ] T039 [P] [US3] Map invalid input errors (bad file/line) to responses: src/mcp_debug_tool/server.py
-- [ ] T040 [US3] Apply execution guards (timeout/output cap forced termination): src/mcp_debug_tool/runner.py
-- [ ] T041 [P] [US3] Unit: structured error for invalid input: tests/unit/test_validation_errors.py
+- [X] T037 [US3] Structured error schema (type/message/truncated traceback): src/mcp_debug_tool/schemas.py
+- [X] T038 [US3] Exception capture and safe traceback truncation: src/mcp_debug_tool/runner.py
+- [X] T039 [P] [US3] Map invalid input errors (bad file/line) to responses: src/mcp_debug_tool/server.py
+- [X] T040 [US3] Apply execution guards (timeout/output cap forced termination): src/mcp_debug_tool/runner.py
+- [X] T041 [P] [US3] Unit: structured error for invalid input: tests/unit/test_validation_errors.py
 - [ ] T042 [P] [US3] Unit: forced-termination reports for timeout/output cap: tests/unit/test_guards.py
 - [ ] T043 [P] [US3] Integration: structured error when an exception occurs before breakpoint: tests/integration/test_error_before_breakpoint.py
 - [ ] T044 [P] [US3] Integration: error report for invalid line/file: tests/integration/test_invalid_location.py
