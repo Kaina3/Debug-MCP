@@ -57,11 +57,11 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 - [X] T039 [P] [US3] Map invalid input errors (bad file/line) to responses: src/mcp_debug_tool/server.py
 - [X] T040 [US3] Apply execution guards (timeout/output cap forced termination): src/mcp_debug_tool/runner.py
 - [X] T041 [P] [US3] Unit: structured error for invalid input: tests/unit/test_validation_errors.py
-- [ ] T042 [P] [US3] Unit: forced-termination reports for timeout/output cap: tests/unit/test_guards.py
-- [ ] T043 [P] [US3] Integration: structured error when an exception occurs before breakpoint: tests/integration/test_error_before_breakpoint.py
-- [ ] T044 [P] [US3] Integration: error report for invalid line/file: tests/integration/test_invalid_location.py
-- [ ] T045 [P] [US3] Integration: error report when timeout triggers: tests/integration/test_timeout.py
-- [ ] T046 [P] [US3] Unit: response shape consistency: tests/unit/test_response_shapes.py
+- [X] T042 [P] [US3] Unit: forced-termination reports for timeout/output cap: tests/unit/test_guards.py
+- [X] T043 [P] [US3] Integration: structured error when an exception occurs before breakpoint: tests/integration/test_error_before_breakpoint.py
+- [X] T044 [P] [US3] Integration: error report for invalid line/file: tests/integration/test_invalid_location.py
+- [X] T045 [P] [US3] Integration: error report when timeout triggers: tests/integration/test_timeout.py
+- [X] T046 [P] [US3] Unit: response shape consistency: tests/unit/test_response_shapes.py
 
 ## Final Phase: Polish & Cross-Cutting
 
