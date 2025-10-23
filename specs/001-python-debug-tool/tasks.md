@@ -4,42 +4,42 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 
 ## Phase 1: Setup
 
-- [ ] T001 Create src directory for package: src/mcp_debug_tool/
-- [ ] T002 Create tests directory layout (unit/integration): tests/{unit,integration}/
-- [ ] T003 Add package initializer: src/mcp_debug_tool/__init__.py
-- [ ] T004 Add utility module scaffold (safe path resolution / limit constants): src/mcp_debug_tool/utils.py
-- [ ] T005 Add schema scaffold (Pydantic base models): src/mcp_debug_tool/schemas.py
-- [ ] T006 Add sample script scaffold (for integration tests): tests/integration/samples/buggy_script.py
-- [ ] T007 Add pytest config file (markers/paths): pytest.ini
-- [ ] T008 Add ruff config file (minimal rules): ruff.toml
+- [X] T001 Create src directory for package: src/mcp_debug_tool/
+- [X] T002 Create tests directory layout (unit/integration): tests/{unit,integration}/
+- [X] T003 Add package initializer: src/mcp_debug_tool/__init__.py
+- [X] T004 Add utility module scaffold (safe path resolution / limit constants): src/mcp_debug_tool/utils.py
+- [X] T005 Add schema scaffold (Pydantic base models): src/mcp_debug_tool/schemas.py
+- [X] T006 Add sample script scaffold (for integration tests): tests/integration/samples/buggy_script.py
+- [X] T007 Add pytest config file (markers/paths): pytest.ini
+- [X] T008 Add ruff config file (minimal rules): ruff.toml
 
 ## Phase 2: Foundational
 
-- [ ] T009 Session manager skeleton (ID/state/create/destroy): src/mcp_debug_tool/sessions.py
-- [ ] T010 Debugger controller skeleton (bdb-based): src/mcp_debug_tool/debugger.py
-- [ ] T011 Runner subprocess entry scaffold (initialize IPC): src/mcp_debug_tool/runner.py
-- [ ] T012 MCP server skeleton (stdio endpoint / method registry): src/mcp_debug_tool/server.py
-- [ ] T013 Logging foundation (record request/response/timings): src/mcp_debug_tool/utils.py
-- [ ] T014 Execution guard settings (timeouts/output cap/depth limits): src/mcp_debug_tool/utils.py
-- [ ] T015 Baseline session state API (state): src/mcp_debug_tool/sessions.py
-- [ ] T016 Baseline session end API (end): src/mcp_debug_tool/sessions.py
-- [ ] T017 Wire state/end handlers into server: src/mcp_debug_tool/server.py
-- [ ] T018 Align OpenAPI contract basics (endpoints/property names): specs/001-python-debug-tool/contracts/openapi.yaml
+- [X] T009 Session manager skeleton (ID/state/create/destroy): src/mcp_debug_tool/sessions.py
+- [X] T010 Debugger controller skeleton (bdb-based): src/mcp_debug_tool/debugger.py
+- [X] T011 Runner subprocess entry scaffold (initialize IPC): src/mcp_debug_tool/runner.py
+- [X] T012 MCP server skeleton (stdio endpoint / method registry): src/mcp_debug_tool/server.py
+- [X] T013 Logging foundation (record request/response/timings): src/mcp_debug_tool/utils.py
+- [X] T014 Execution guard settings (timeouts/output cap/depth limits): src/mcp_debug_tool/utils.py
+- [X] T015 Baseline session state API (state): src/mcp_debug_tool/sessions.py
+- [X] T016 Baseline session end API (end): src/mcp_debug_tool/sessions.py
+- [X] T017 Wire state/end handlers into server: src/mcp_debug_tool/server.py
+- [X] T018 Align OpenAPI contract basics (endpoints/property names): specs/001-python-debug-tool/contracts/openapi.yaml
 
 ## Phase 3: User Story 1 (P1) — Run to breakpoint and capture locals
 
-- [ ] T019 [US1] Implement start session (validate entry/args/env/pythonPath → create): src/mcp_debug_tool/sessions.py
-- [ ] T020 [P] [US1] Implement start session handler (/sessions POST): src/mcp_debug_tool/server.py
-- [ ] T021 [US1] Implement run_to_breakpoint (set breakpoint / run / pause): src/mcp_debug_tool/debugger.py
-- [ ] T022 [US1] Execute entry in runner (apply args/env; lock workspace cwd): src/mcp_debug_tool/runner.py
-- [ ] T023 [US1] Capture variable snapshot (safe repr / depth & item limits): src/mcp_debug_tool/debugger.py
-- [ ] T024 [P] [US1] Finalize snapshot Pydantic models (types / truncation flags): src/mcp_debug_tool/schemas.py
-- [ ] T025 [US1] Validate path/line (existence and range): src/mcp_debug_tool/utils.py
-- [ ] T026 [P] [US1] Implement breakpoint handler (/sessions/{id}/breakpoint POST): src/mcp_debug_tool/server.py
-- [ ] T027 [P] [US1] Unit: schema validation (request/response/limits): tests/unit/test_schemas.py
-- [ ] T028 [P] [US1] Unit: debugger stops at single breakpoint and captures locals: tests/unit/test_debugger.py
-- [ ] T029 [P] [US1] Integration: run_to_breakpoint returns expected locals: tests/integration/test_run_to_breakpoint.py
-- [ ] T030 [P] [US1] Improve integration sample (two breakpoint locations): tests/integration/samples/buggy_script.py
+- [X] T019 [US1] Implement start session (validate entry/args/env/pythonPath → create): src/mcp_debug_tool/sessions.py
+- [X] T020 [P] [US1] Implement start session handler (/sessions POST): src/mcp_debug_tool/server.py
+- [X] T021 [US1] Implement run_to_breakpoint (set breakpoint / run / pause): src/mcp_debug_tool/debugger.py
+- [X] T022 [US1] Execute entry in runner (apply args/env; lock workspace cwd): src/mcp_debug_tool/runner.py
+- [X] T023 [US1] Capture variable snapshot (safe repr / depth & item limits): src/mcp_debug_tool/debugger.py
+- [X] T024 [P] [US1] Finalize snapshot Pydantic models (types / truncation flags): src/mcp_debug_tool/schemas.py
+- [X] T025 [US1] Validate path/line (existence and range): src/mcp_debug_tool/utils.py
+- [X] T026 [P] [US1] Implement breakpoint handler (/sessions/{id}/breakpoint POST): src/mcp_debug_tool/server.py
+- [X] T027 [P] [US1] Unit: schema validation (request/response/limits): tests/unit/test_schemas.py
+- [X] T028 [P] [US1] Unit: debugger stops at single breakpoint and captures locals: tests/unit/test_debugger.py
+- [X] T029 [P] [US1] Integration: run_to_breakpoint returns expected locals: tests/integration/test_run_to_breakpoint.py
+- [X] T030 [P] [US1] Improve integration sample (two breakpoint locations): tests/integration/samples/buggy_script.py
 
 ## Phase 4: User Story 2 (P2) — Continue within the same session
 

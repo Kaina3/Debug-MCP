@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=65.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-debug-tool"
+version = "0.1.0"
+description = "Python debugging capabilities via Model Context Protocol"
+authors = [{name = "Debug-MCP Team"}]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.1.0",
+]
+cli = [
+    "typer>=0.9.0",
+]
+
+[project.scripts]
+mcp-debug = "mcp_debug_tool.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["mcp_debug_tool*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
