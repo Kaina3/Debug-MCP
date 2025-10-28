@@ -80,11 +80,46 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 - [ ] T059 [P] Performance/limits tuning guide: docs/performance-tuning.md
 - [ ] T060 [P] Roadmap (v2: conditional BP, module execution, pytest target): docs/roadmap.md
 
+## Phase 6: MCP SDK Migration (Breaking Change → v0.2.0)
+
+### Preparation (Phase 6.1)
+- [ ] T061 [SDK] Add mcp dependency to pyproject.toml and requirements.txt
+- [ ] T062 [P] [SDK] Research SDK patterns (decorators, async, stdio_server): specs/001-python-debug-tool/updates/mcp-sdk-migration.md
+- [ ] T063 [P] [SDK] Create SDK exploration script to verify basic usage: tests/exploration/test_mcp_sdk.py
+- [ ] T064 [SDK] Set up parallel server implementation structure: src/mcp_debug_tool/server_v2.py
+
+### Implementation (Phase 6.2)
+- [ ] T065 [SDK] Implement SDK-based server skeleton (Server instance, stdio_server): src/mcp_debug_tool/server_v2.py
+- [ ] T066 [SDK] Implement list_tools handler with SDK decorators: src/mcp_debug_tool/server_v2.py
+- [ ] T067 [SDK] Implement call_tool handler (sessions_create): src/mcp_debug_tool/server_v2.py
+- [ ] T068 [SDK] Implement call_tool handler (sessions_breakpoint): src/mcp_debug_tool/server_v2.py
+- [ ] T069 [SDK] Implement call_tool handler (sessions_continue): src/mcp_debug_tool/server_v2.py
+- [ ] T070 [SDK] Implement call_tool handlers (sessions_state, sessions_end): src/mcp_debug_tool/server_v2.py
+- [ ] T071 [P] [SDK] Add async wrapper for SessionManager methods: src/mcp_debug_tool/sessions.py
+- [ ] T072 [P] [SDK] Update schemas to remove MCP protocol structures: src/mcp_debug_tool/schemas.py
+
+### Testing (Phase 6.3)
+- [ ] T073 [P] [SDK] Create integration test for SDK server (all 5 tools): tests/integration/test_sdk_server.py
+- [ ] T074 [P] [SDK] Verify existing integration tests work with SDK server: tests/integration/
+- [ ] T075 [P] [SDK] Add async-specific tests (concurrent requests): tests/integration/test_concurrent_sessions.py
+- [ ] T076 [SDK] Manual test with MCP Inspector: Manual testing checklist
+- [ ] T077 [P] [SDK] Benchmark comparison (old vs new server): tests/benchmark/compare_servers.py
+
+### Migration & Cleanup (Phase 6.4)
+- [ ] T078 [SDK] Replace server.py with server_v2.py (rename): src/mcp_debug_tool/server.py
+- [ ] T079 [SDK] Update CLI to use new async server: src/cli/main.py
+- [ ] T080 [P] [SDK] Update mcp-config-example.json with new command: mcp-config-example.json
+- [ ] T081 [P] [SDK] Update README with SDK-based examples: README.md
+- [ ] T082 [P] [SDK] Update development guide with async patterns: docs/development.md
+- [ ] T083 [P] [SDK] Update quickstart with SDK changes: specs/001-python-debug-tool/quickstart.md
+- [ ] T084 [SDK] Remove old custom JSON-RPC code: Git commit cleanup
+- [ ] T085 [SDK] Bump version to 0.2.0 in pyproject.toml: pyproject.toml
+
 ---
 
 ## Dependencies and execution order
 
-- Phase order: Setup → Foundational → US1 → US2 → US3 → Polish
+- Phase order: Setup → Foundational → US1 → US2 → US3 → Polish → MCP SDK Migration
 - Representative dependencies:
   - T020 depends on T019 (session creation must exist first)
   - T026 depends on T021–T025 (run-to-breakpoint, validation, and schema in place)
@@ -96,6 +131,10 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 - US1: Run T020, T024, T026, T027, T028, T029, T030 in parallel (separate files/independent tests)
 - US2: Run T032, T034, T035, T036 in parallel
 - US3: Run T039 and T041–T046 in parallel
+- SDK Migration Preparation: Run T062, T063 in parallel
+- SDK Migration Implementation: Run T071, T072 in parallel
+- SDK Migration Testing: Run T073, T074, T075, T077 in parallel
+- SDK Migration Cleanup: Run T080, T081, T082, T083 in parallel
 
 ## Implementation strategy (MVP → incremental)
 
@@ -105,15 +144,18 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 
 ## Report
 
-- Total task count: 60
+- Total task count: 85
 - Task count per user story:
   - US1: 12
   - US2: 6
   - US3: 10
-- Parallelizable tasks ([P]): 32
+  - MCP SDK Migration: 25
+- Parallelizable tasks ([P]): 44
 - Independent test criteria (each story)
   - US1: A single run_to_breakpoint request returns expected locals on first attempt
   - US2: continue within the same session returns locals at the next breakpoint
   - US3: not-reached/exception/timeout/invalid-input are returned as typed structured responses
+  - SDK Migration: All 5 tools work identically via MCP SDK with <30% code reduction
 - Suggested MVP scope: US1 (all Phase 3 tasks)
+- Suggested v0.2.0 scope: All phases including SDK Migration (T001-T085)
 - Format validation: All tasks follow "- [ ] T### [P?] [USx?] Description with file path"

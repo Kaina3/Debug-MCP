@@ -36,11 +36,192 @@ class MCPServer:
         self.workspace_root = workspace_root
         self.session_manager = SessionManager(workspace_root)
         self.methods = {
+            # MCP standard methods
+            "initialize": self.handle_initialize,
+            "tools/list": self.handle_list_tools,
+            "tools/call": self.handle_call_tool,
+            # Legacy direct methods (for backward compatibility)
             "sessions.create": self.handle_create_session,
             "sessions.state": self.handle_get_state,
             "sessions.end": self.handle_end_session,
             "sessions.breakpoint": self.handle_breakpoint,
             "sessions.continue": self.handle_continue,
+        }
+
+    def handle_initialize(self, params: dict[str, Any]) -> dict[str, Any]:
+        """
+        Handle MCP initialize request.
+
+        Args:
+            params: Initialization parameters
+
+        Returns:
+            Server capabilities and information
+        """
+        return {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {
+                "tools": {}
+            },
+            "serverInfo": {
+                "name": "python-debug",
+                "version": "0.1.0"
+            }
+        }
+
+    def handle_list_tools(self, params: dict[str, Any]) -> dict[str, Any]:
+        """
+        Handle tools/list request.
+
+        Args:
+            params: Request parameters
+
+        Returns:
+            List of available tools
+        """
+        return {
+            "tools": [
+                {
+                    "name": "sessions_create",
+                    "description": "Create a new debug session for a Python script",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "entry": {
+                                "type": "string",
+                                "description": "Project-relative path to the Python script to debug"
+                            },
+                            "args": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "Command-line arguments for the script"
+                            },
+                            "env": {
+                                "type": "object",
+                                "description": "Environment variables as key-value pairs"
+                            },
+                            "pythonPath": {
+                                "type": "string",
+                                "description": "Path to Python interpreter (optional)"
+                            }
+                        },
+                        "required": ["entry"]
+                    }
+                },
+                {
+                    "name": "sessions_breakpoint",
+                    "description": "Run to a breakpoint and capture local variables",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID"
+                            },
+                            "file": {
+                                "type": "string",
+                                "description": "Project-relative path to the file"
+                            },
+                            "line": {
+                                "type": "integer",
+                                "description": "Line number (1-based)"
+                            }
+                        },
+                        "required": ["sessionId", "file", "line"]
+                    }
+                },
+                {
+                    "name": "sessions_continue",
+                    "description": "Continue execution to the next breakpoint",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID"
+                            },
+                            "file": {
+                                "type": "string",
+                                "description": "Project-relative path to the file"
+                            },
+                            "line": {
+                                "type": "integer",
+                                "description": "Line number (1-based)"
+                            }
+                        },
+                        "required": ["sessionId", "file", "line"]
+                    }
+                },
+                {
+                    "name": "sessions_state",
+                    "description": "Get the current state of a debug session",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID"
+                            }
+                        },
+                        "required": ["sessionId"]
+                    }
+                },
+                {
+                    "name": "sessions_end",
+                    "description": "End a debug session and clean up resources",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID"
+                            }
+                        },
+                        "required": ["sessionId"]
+                    }
+                }
+            ]
+        }
+
+    def handle_call_tool(self, params: dict[str, Any]) -> dict[str, Any]:
+        """
+        Handle tools/call request.
+
+        Args:
+            params: Tool call parameters with name and arguments
+
+        Returns:
+            Tool execution result
+        """
+        tool_name = params.get("name")
+        arguments = params.get("arguments", {})
+
+        # Map tool names to handlers
+        tool_handlers = {
+            "sessions_create": self.handle_create_session,
+            "sessions_breakpoint": self.handle_breakpoint,
+            "sessions_continue": self.handle_continue,
+            "sessions_state": self.handle_get_state,
+            "sessions_end": self.handle_end_session,
+        }
+
+        if tool_name not in tool_handlers:
+            raise ValueError(f"Unknown tool: {tool_name}")
+
+        handler = tool_handlers[tool_name]
+        result = handler(arguments)
+
+        # Convert to dict if it's a Pydantic model
+        if hasattr(result, "model_dump"):
+            result = result.model_dump()
+
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(result, indent=2)
+                }
+            ]
         }
 
     def handle_create_session(self, params: dict[str, Any]) -> StartSessionResponse:

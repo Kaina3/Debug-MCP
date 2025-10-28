@@ -26,6 +26,7 @@ cli = [
 
 [project.scripts]
 mcp-debug = "cli.main:app"
+mcp-debug-server = "mcp_debug_tool.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

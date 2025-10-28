@@ -4,13 +4,10 @@
       "command": "uv",
       "args": [
         "run",
-        "python",
-        "-m",
-        "mcp_debug_tool.server",
+        "mcp-debug-server",
         "--workspace",
-        "/Users/andersonkaina/Desktop/self/programings/Debug-MCP"
+        "${workspaceFolder}"
       ],
-      "cwd": "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
       "env": {
         "PYTHONUNBUFFERED": "1"
       }
