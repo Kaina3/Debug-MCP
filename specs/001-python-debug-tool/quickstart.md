@@ -1,11 +1,12 @@
 # Quickstart: Python Debugging MCP Tool
 
-This guide shows how to use the tool locally via CLI or API.
+This guide shows how to use the tool locally via CLI or MCP protocol.
 
 ## Prerequisites
 - Python 3.11+
 - A Python project/script in the workspace
 - For CLI usage: Install with `uv pip install -e ".[cli]"`
+- For MCP usage: Install with `uv pip install -e .` (includes MCP SDK)
 
 ## CLI Usage (Recommended for Interactive Debugging)
 
@@ -51,6 +52,83 @@ mcp-debug state session-abc123 --format table
 ### 5. End Session
 ```bash
 mcp-debug end session-abc123
+```
+
+## MCP Protocol Usage (For AI Assistant Integration)
+
+The tool uses the official MCP SDK with async support.
+
+### MCP Server Configuration
+
+Add to your MCP config file (e.g., `~/.config/mcp/settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "python-debug": {
+      "command": "uv",
+      "args": ["run", "mcp-debug-server", "--workspace", "/path/to/your/project"],
+      "env": {"PYTHONUNBUFFERED": "1"}
+    }
+  }
+}
+```
+
+### Available MCP Tools
+
+The server exposes 5 tools via MCP protocol:
+
+**1. sessions_create** - Start a new debug session
+```json
+{
+  "entry": "src/main.py",
+  "args": ["--flag"],
+  "env": {"FOO": "bar"},
+  "pythonPath": "/usr/bin/python3.11"
+}
+```
+
+**2. sessions_breakpoint** - Run to breakpoint and capture locals
+```json
+{
+  "sessionId": "session-abc123",
+  "file": "src/main.py",
+  "line": 15
+}
+```
+
+**3. sessions_continue** - Continue to next breakpoint
+```json
+{
+  "sessionId": "session-abc123",
+  "file": "src/main.py",
+  "line": 42
+}
+```
+
+**4. sessions_state** - Get session state
+```json
+{
+  "sessionId": "session-abc123"
+}
+```
+
+**5. sessions_end** - End a session
+```json
+{
+  "sessionId": "session-abc123"
+}
+```
+
+### MCP Response Format
+
+All tools return JSON via MCP `TextContent`:
+
+```json
+{
+  "type": "text",
+  "text": "{\"sessionId\": \"session-abc123\", ...}"
+}
 ```
 
 ## API Usage (For LLM/MCP Integration)

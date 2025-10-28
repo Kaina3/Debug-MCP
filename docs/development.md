@@ -145,7 +145,7 @@ src/mcp_debug_tool/
 ├── sessions.py          # Session lifecycle management
 ├── debugger.py          # bdb-based debugger controller
 ├── runner.py            # Subprocess execution wrapper
-└── server.py            # MCP JSON-RPC server
+└── server.py            # MCP SDK-based async server (v0.2.0+)
 
 tests/
 ├── unit/                # Fast, isolated tests
@@ -167,6 +167,58 @@ This project follows:
 - **snake_case** for functions and variables
 - **PascalCase** for classes
 - **camelCase** for API field names (to match OpenAPI contract)
+
+### Async Patterns (v0.2.0+)
+
+The MCP server uses **async/await** via the official MCP SDK:
+
+**Server Structure**:
+```python
+from mcp.server import Server
+from mcp.server.stdio import stdio_server
+
+class MCPServerV2:
+    def __init__(self, workspace_root: Path | None = None):
+        self.server = Server("python-debug")
+        self.session_manager = SessionManager(workspace_root)
+        
+    async def run(self):
+        async with stdio_server() as (read_stream, write_stream):
+            await self.server.run(read_stream, write_stream, ...)
+```
+
+**Tool Handlers**:
+```python
+@self.server.list_tools()
+async def handle_list_tools() -> list[Tool]:
+    return [...]
+
+@self.server.call_tool()
+async def handle_call_tool(name: str, arguments: dict) -> list[TextContent]:
+    # Call sync SessionManager methods via asyncio
+    result = await asyncio.to_thread(
+        self.session_manager.create_session, request
+    )
+    return [TextContent(type="text", text=json.dumps(result.model_dump()))]
+```
+
+**Key Patterns**:
+- Use `@server.list_tools()` and `@server.call_tool()` decorators
+- Wrap sync operations with `asyncio.to_thread()` for non-blocking execution
+- Return `list[TextContent]` from tool handlers
+- Use `async with stdio_server()` for I/O streams
+- Run server with `asyncio.run(main())`
+
+**Testing Async Code**:
+```python
+import pytest
+
+@pytest.mark.asyncio
+async def test_async_feature():
+    server = MCPServerV2()
+    result = await server.some_async_method()
+    assert result.success
+```
 
 ### Adding New Features
 
