@@ -65,45 +65,46 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 
 ## Final Phase: Polish & Cross-Cutting
 
-- [ ] T047 [P] Flesh out OpenAPI example responses (locals/error examples): specs/001-python-debug-tool/contracts/openapi.yaml
-- [ ] T048 [P] Create Typer CLI skeleton: src/cli/main.py
-- [ ] T049 [P] CLI: add start-session command: src/cli/main.py
-- [ ] T050 [P] CLI: add run-to-breakpoint command: src/cli/main.py
-- [ ] T051 [P] CLI: add continue command: src/cli/main.py
-- [ ] T052 [P] CLI: add state/end commands: src/cli/main.py
-- [ ] T053 [P] CLI: output format toggle (JSON/table): src/cli/main.py
-- [ ] T054 [P] Add CLI usage examples to Quickstart: specs/001-python-debug-tool/quickstart.md
-- [ ] T055 [P] Update research decisions (entry strategy / interpreter selection / conditional BP in v2): specs/001-python-debug-tool/research.md
-- [ ] T056 [P] Update data model (limits / validation rules): specs/001-python-debug-tool/data-model.md
-- [ ] T057 [P] Create README (how to run, safety, limits): README.md
-- [ ] T058 [P] Developer guide (Python 3.11, venv, ruff, pytest): docs/development.md
-- [ ] T059 [P] Performance/limits tuning guide: docs/performance-tuning.md
-- [ ] T060 [P] Roadmap (v2: conditional BP, module execution, pytest target): docs/roadmap.md
+- [X] T047 [P] Flesh out OpenAPI example responses (locals/error examples): specs/001-python-debug-tool/contracts/openapi.yaml
+- [X] T048 [P] Create Typer CLI skeleton: src/cli/main.py
+- [X] T049 [P] CLI: add start-session command: src/cli/main.py
+- [X] T050 [P] CLI: add run-to-breakpoint command: src/cli/main.py
+- [X] T051 [P] CLI: add continue command: src/cli/main.py
+- [X] T052 [P] CLI: add state/end commands: src/cli/main.py
+- [X] T053 [P] CLI: output format toggle (JSON/table): src/cli/main.py
+- [X] T054 [P] Add CLI usage examples to Quickstart: specs/001-python-debug-tool/quickstart.md
+- [X] T055 [P] Update research decisions (entry strategy / interpreter selection / conditional BP in v2): specs/001-python-debug-tool/research.md
+- [X] T056 [P] Update data model (limits / validation rules): specs/001-python-debug-tool/data-model.md
+- [X] T057 [P] Create README (how to run, safety, limits): README.md
+- [X] T058 [P] Developer guide (Python 3.11, venv, ruff, pytest): docs/development.md
+- [X] T059 [P] Performance/limits tuning guide: docs/performance-tuning.md
+- [X] T060 [P] Roadmap (v2: conditional BP, module execution, pytest target): docs/roadmap.md
 
+## Updating task
 ## Phase 6: MCP SDK Migration (Breaking Change → v0.2.0)
 
 ### Preparation (Phase 6.1)
-- [ ] T061 [SDK] Add mcp dependency to pyproject.toml and requirements.txt
-- [ ] T062 [P] [SDK] Research SDK patterns (decorators, async, stdio_server): specs/001-python-debug-tool/updates/mcp-sdk-migration.md
-- [ ] T063 [P] [SDK] Create SDK exploration script to verify basic usage: tests/exploration/test_mcp_sdk.py
-- [ ] T064 [SDK] Set up parallel server implementation structure: src/mcp_debug_tool/server_v2.py
+- [X] T061 [SDK] Add mcp dependency to pyproject.toml and requirements.txt
+- [X] T062 [P] [SDK] Research SDK patterns (decorators, async, stdio_server): specs/001-python-debug-tool/updates/mcp-sdk-migration.md
+- [X] T063 [P] [SDK] Create SDK exploration script to verify basic usage: tests/exploration/test_mcp_sdk.py
+- [X] T064 [SDK] Set up parallel server implementation structure: src/mcp_debug_tool/server_v2.py
 
 ### Implementation (Phase 6.2)
-- [ ] T065 [SDK] Implement SDK-based server skeleton (Server instance, stdio_server): src/mcp_debug_tool/server_v2.py
-- [ ] T066 [SDK] Implement list_tools handler with SDK decorators: src/mcp_debug_tool/server_v2.py
-- [ ] T067 [SDK] Implement call_tool handler (sessions_create): src/mcp_debug_tool/server_v2.py
-- [ ] T068 [SDK] Implement call_tool handler (sessions_breakpoint): src/mcp_debug_tool/server_v2.py
-- [ ] T069 [SDK] Implement call_tool handler (sessions_continue): src/mcp_debug_tool/server_v2.py
-- [ ] T070 [SDK] Implement call_tool handlers (sessions_state, sessions_end): src/mcp_debug_tool/server_v2.py
-- [ ] T071 [P] [SDK] Add async wrapper for SessionManager methods: src/mcp_debug_tool/sessions.py
-- [ ] T072 [P] [SDK] Update schemas to remove MCP protocol structures: src/mcp_debug_tool/schemas.py
+- [X] T065 [SDK] Implement SDK-based server skeleton (Server instance, stdio_server): src/mcp_debug_tool/server_v2.py
+- [X] T066 [SDK] Implement list_tools handler with SDK decorators: src/mcp_debug_tool/server_v2.py
+- [X] T067 [SDK] Implement call_tool handler (sessions_create): src/mcp_debug_tool/server_v2.py
+- [X] T068 [SDK] Implement call_tool handler (sessions_breakpoint): src/mcp_debug_tool/server_v2.py
+- [X] T069 [SDK] Implement call_tool handler (sessions_continue): src/mcp_debug_tool/server_v2.py
+- [X] T070 [SDK] Implement call_tool handlers (sessions_state, sessions_end): src/mcp_debug_tool/server_v2.py
+- [X] T071 [P] [SDK] Add async wrapper for SessionManager methods: src/mcp_debug_tool/sessions.py
+- [X] T072 [P] [SDK] Update schemas to remove MCP protocol structures: src/mcp_debug_tool/schemas.py
 
 ### Testing (Phase 6.3)
-- [ ] T073 [P] [SDK] Create integration test for SDK server (all 5 tools): tests/integration/test_sdk_server.py
-- [ ] T074 [P] [SDK] Verify existing integration tests work with SDK server: tests/integration/
-- [ ] T075 [P] [SDK] Add async-specific tests (concurrent requests): tests/integration/test_concurrent_sessions.py
-- [ ] T076 [SDK] Manual test with MCP Inspector: Manual testing checklist
-- [ ] T077 [P] [SDK] Benchmark comparison (old vs new server): tests/benchmark/compare_servers.py
+- [X] T073 [P] [SDK] Create integration test for SDK server (all 5 tools): tests/integration/test_sdk_server.py
+- [X] T074 [P] [SDK] Verify existing integration tests work with SDK server: tests/integration/
+- [X] T075 [P] [SDK] Add async-specific tests (concurrent requests): tests/integration/test_concurrent_sessions.py
+- [X] T076 [SDK] Manual test with MCP Inspector: Manual testing checklist
+- [X] T077 [P] [SDK] Benchmark comparison (old vs new server): tests/benchmark/compare_servers.py
 
 ### Migration & Cleanup (Phase 6.4)
 - [ ] T078 [SDK] Replace server.py with server_v2.py (rename): src/mcp_debug_tool/server.py

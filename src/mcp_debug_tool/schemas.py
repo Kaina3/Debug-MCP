@@ -66,6 +66,12 @@ class BreakpointRequest(BaseModel):
     line: int = Field(..., ge=1, description="1-based line number")
 
 
+class ContinueRequest(BaseModel):
+    """Request to continue to next breakpoint."""
+    file: str = Field(..., description="Project-relative path to file")
+    line: int = Field(..., ge=1, description="1-based line number")
+
+
 class FrameInfo(BaseModel):
     """Stack frame information."""
     file: str
