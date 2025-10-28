@@ -1,53 +1,53 @@
 def process_data(data_list):
     """
-    数値のリストを処理し、各種計算を行う関数。
-    - 偶数は2倍して合計に加算
-    - 奇数はそのまま合計に加算
-    - 3の倍数であれば、その数値の二乗を `special_squares` リストに追加
+    Process a list of numbers and perform various calculations.
+    - Even numbers are doubled and added to the total
+    - Odd numbers are added to the total as-is
+    - If the number is a multiple of 3, its square is added to the `special_squares` list
     """
     total = 0
     special_squares = []
     processed_items = 0
 
-    print("処理を開始します...")
+    print("Starting processing...")
 
     for i, num in enumerate(data_list):
-        print(f"--- ループ {i+1}回目: 処理対象 = {num} ---")
+        print(f"--- Loop iteration {i+1}: Processing item = {num} ---")
         
-        # 偶数か奇数かで処理を分岐
+        # Branch processing based on even or odd
         if num % 2 == 0:
-            # LLM用Breakpoint候補1: 偶数の時の処理
-            print(f"{num}は偶数です。")
+            # LLM Breakpoint candidate 1: Processing for even numbers
+            print(f"{num} is even.")
             addition = num * 2
             total += addition
         else:
-            # LLM用Breakpoint候補2: 奇数の時の処理
-            print(f"{num}は奇数です。")
+            # LLM Breakpoint candidate 2: Processing for odd numbers
+            print(f"{num} is odd.")
             addition = num
             total += addition
 
-        # 3の倍数かどうかの追加条件
+        # Additional condition: check if multiple of 3
         if num % 3 == 0 and num != 0:
-            # LLM用Breakpoint候補3: リストに要素が追加される直前
-            print(f"{num}は3の倍数です。")
+            # LLM Breakpoint candidate 3: Just before adding element to list
+            print(f"{num} is a multiple of 3.")
             square = num ** 2
             special_squares.append(square)
 
         processed_items += 1
         
-        # LLM用Breakpoint候補4: 各ループの最後に変数の状態を確認
-        print(f"現在の合計: {total}, 特別な二乗リスト: {special_squares}")
+        # LLM Breakpoint candidate 4: At the end of each loop to check variable state
+        print(f"Current total: {total}, Special squares list: {special_squares}")
 
-    print("全ての処理が完了しました。")
+    print("All processing complete.")
     return total, special_squares, processed_items
 
 if __name__ == "__main__":
     input_numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     
-    # 関数の実行
+    # Execute the function
     final_total, squares, items_count = process_data(input_numbers)
 
-    print("\n--- 最終結果 ---")
-    print(f"最終合計値: {final_total}")
-    print(f"特別な二乗のリスト: {squares}")
-    print(f"処理したアイテム数: {items_count}")
+    print("\n--- Final Results ---")
+    print(f"Final total value: {final_total}")
+    print(f"Special squares list: {squares}")
+    print(f"Number of items processed: {items_count}")
