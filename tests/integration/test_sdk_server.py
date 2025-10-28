@@ -1,5 +1,5 @@
 """
-Integration tests for MCP SDK-based server (v2).
+Integration tests for MCP SDK-based server.
 
 Verifies that all 5 tools work correctly via the SDK server implementation.
 These tests verify the MCPServerV2 class and its tool handlers directly.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from mcp_debug_tool.server_v2 import MCPServerV2
+from mcp_debug_tool.server import MCPServerV2
 
 
 @pytest.fixture

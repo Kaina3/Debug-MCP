@@ -10,7 +10,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from mcp_debug_tool.server_v2 import MCPServerV2
+from mcp_debug_tool.server import MCPServerV2
 
 
 async def test_all_tools():

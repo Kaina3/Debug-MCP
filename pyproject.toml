@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-debug-tool"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python debugging capabilities via Model Context Protocol"
 authors = [{name = "Debug-MCP Team"}]
 readme = "README.md"
@@ -28,6 +28,7 @@ cli = [
 [project.scripts]
 mcp-debug = "cli.main:app"
 mcp-debug-server = "mcp_debug_tool.server:main"
+# Note: server:main now runs the async SDK-based server (formerly server_v2.py)
 
 [tool.setuptools.packages.find]
 where = ["src"]

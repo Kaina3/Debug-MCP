@@ -9,10 +9,11 @@ English | [日本語](README.ja.md)
 - **Breakpoint Debugging**: Set breakpoints and inspect local variables at runtime
 - **Session Management**: Isolated debug sessions with timeout protection  
 - **Dual Interface**: 
-  - **CLI**: Interactive debugging with beautiful table output (NEW!)
-  - **API**: REST-like interface for LLM/MCP integration
+  - **CLI**: Interactive debugging with beautiful table output
+  - **MCP Server**: Official MCP SDK-based integration for AI assistants
 - **Safe Execution**: Sandboxed subprocess execution with configurable limits
 - **Type Safety**: Pydantic v2 schemas for request/response validation
+- **Async Support**: Built on MCP SDK with full async/await support
 - **Comprehensive Testing**: 134 tests covering unit and integration scenarios
 
 ## Quick Start
@@ -50,8 +51,7 @@ To use this tool with GitHub Copilot in VS Code, set up the MCP server configura
      "mcpServers": {
        "python-debug": {
          "command": "uv",
-         "args": ["run", "python", "-m", "mcp_debug_tool.server", "--workspace", "/path/to/Debug-MCP"],
-         "cwd": "/path/to/Debug-MCP",
+         "args": ["run", "mcp-debug-server", "--workspace", "/path/to/Debug-MCP"],
          "env": {"PYTHONUNBUFFERED": "1"}
        }
      }
@@ -171,7 +171,7 @@ uv run ruff check --fix .
 Debug-MCP/
 ├── src/
 │   ├── mcp_debug_tool/      # Core debugging engine
-│   │   ├── server.py        # MCP server (planned)
+│   │   ├── server.py        # MCP SDK-based server (v0.2.0+)
 │   │   ├── sessions.py      # Session management
 │   │   ├── debugger.py      # bdb-based debugger
 │   │   ├── runner.py        # Subprocess runner
@@ -200,16 +200,23 @@ Debug-MCP/
 
 ## Current Status
 
-All Phase 1-5 tasks complete! Final polish phase in progress.
+**v0.2.0 Released! MCP SDK Migration Complete** 🎉
 
 - ✅ Phase 1: Foundation (Complete - 6/6 tests passing)
 - ✅ Phase 2: Core Logic (Complete - 28/28 tests passing)
 - ✅ Phase 3: Session Lifecycle (Complete - 29/29 tests passing)
 - ✅ Phase 4: Breakpoint Operations (Complete - 41/41 tests passing)
 - ✅ Phase 5: Error Visibility (Complete - 71/71 tests passing)
-- 🚧 Final Phase: Polish & Documentation (In Progress - CLI complete)
+- ✅ Phase 6: MCP SDK Migration (Complete - SDK-based server with async support)
 
 **Total: 134/134 tests passing (100%)**
+
+**What's New in v0.2.0:**
+- Official MCP SDK integration
+- Full async/await support
+- Simplified server implementation (~30% code reduction)
+- Improved error handling and type safety
+- All tools working via MCP protocol decorators
 
 ## Limitations (v1)
 

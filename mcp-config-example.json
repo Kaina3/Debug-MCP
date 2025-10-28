@@ -6,7 +6,9 @@
         "run",
         "mcp-debug-server",
         "--workspace",
-        "${workspaceFolder}"
+        "${workspaceFolder}",
+        "--log-level",
+        "INFO"
       ],
       "env": {
         "PYTHONUNBUFFERED": "1"

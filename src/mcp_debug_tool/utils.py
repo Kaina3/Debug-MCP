@@ -55,17 +55,71 @@ def resolve_workspace_path(workspace_root: Path, relative_path: str) -> Path:
     return resolved
 
 
-def validate_file_and_line(file_path: Path, line: int) -> None:
+def get_executable_lines(file_path: Path) -> set[int]:
+    """
+    Get set of line numbers that contain executable code.
+
+    Uses the dis module to find lines with bytecode instructions.
+    This excludes blank lines, comments, and non-executable statements.
+
+    Args:
+        file_path: Absolute path to Python file
+
+    Returns:
+        Set of 1-based line numbers with executable code
+    """
+    import dis
+    
+    try:
+        with open(file_path, encoding='utf-8', errors='ignore') as f:
+            source = f.read()
+        
+        # Compile the source code
+        code = compile(source, str(file_path), 'exec')
+        
+        # Get line numbers from bytecode
+        executable_lines = set()
+        
+        def extract_lines(code_obj):
+            """Recursively extract line numbers from code object."""
+            # Get line numbers from this code object
+            try:
+                for _, lineno in dis.findlinestarts(code_obj):
+                    if lineno:
+                        executable_lines.add(lineno)
+            except Exception:
+                pass
+            
+            # Recursively process nested code objects (functions, classes)
+            for const in code_obj.co_consts:
+                if hasattr(const, 'co_code'):
+                    extract_lines(const)
+        
+        extract_lines(code)
+        return executable_lines
+        
+    except SyntaxError:
+        # If file has syntax errors, return empty set
+        return set()
+    except Exception:
+        # For any other error, return empty set
+        return set()
+
+
+def validate_file_and_line(file_path: Path, line: int, check_executable: bool = True) -> None:
     """
     Validate that a file exists and line number is within range.
+    
+    Optionally checks if the line contains executable code.
 
     Args:
         file_path: Absolute path to Python file
         line: 1-based line number
+        check_executable: If True, verify line contains executable code
 
     Raises:
         FileNotFoundError: If file doesn't exist
-        ValueError: If line is out of range
+        ValueError: If line is out of range or not executable
     """
     if not file_path.exists():
         raise FileNotFoundError(f"File not found: {file_path}")
@@ -82,6 +136,39 @@ def validate_file_and_line(file_path: Path, line: int) -> None:
 
     if line > line_count:
         raise ValueError(f"Line {line} exceeds file length ({line_count} lines)")
+    
+    # Check if line is executable
+    if check_executable:
+        executable_lines = get_executable_lines(file_path)
+        if executable_lines and line not in executable_lines:
+            # Find nearest executable line for helpful error message
+            nearest = find_nearest_executable_line(line, executable_lines)
+            if nearest:
+                raise ValueError(
+                    f"Line {line} does not contain executable code. "
+                    f"Nearest executable line: {nearest}"
+                )
+            else:
+                raise ValueError(f"Line {line} does not contain executable code.")
+
+
+def find_nearest_executable_line(target: int, executable_lines: set[int]) -> int | None:
+    """
+    Find the nearest executable line to a target line.
+
+    Args:
+        target: Target line number
+        executable_lines: Set of executable line numbers
+
+    Returns:
+        Nearest executable line number, or None if no executable lines
+    """
+    if not executable_lines:
+        return None
+    
+    # Find the closest line
+    closest = min(executable_lines, key=lambda x: abs(x - target))
+    return closest
 
 
 def truncate_string(s: str, max_length: int = MAX_REPR_LENGTH) -> tuple[str, bool]:

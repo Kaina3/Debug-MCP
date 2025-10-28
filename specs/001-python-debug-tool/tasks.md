@@ -107,14 +107,14 @@ Below is a phased, small, and testable checklist ordered Setup → Foundational 
 - [X] T077 [P] [SDK] Benchmark comparison (old vs new server): tests/benchmark/compare_servers.py
 
 ### Migration & Cleanup (Phase 6.4)
-- [ ] T078 [SDK] Replace server.py with server_v2.py (rename): src/mcp_debug_tool/server.py
-- [ ] T079 [SDK] Update CLI to use new async server: src/cli/main.py
-- [ ] T080 [P] [SDK] Update mcp-config-example.json with new command: mcp-config-example.json
-- [ ] T081 [P] [SDK] Update README with SDK-based examples: README.md
-- [ ] T082 [P] [SDK] Update development guide with async patterns: docs/development.md
-- [ ] T083 [P] [SDK] Update quickstart with SDK changes: specs/001-python-debug-tool/quickstart.md
-- [ ] T084 [SDK] Remove old custom JSON-RPC code: Git commit cleanup
-- [ ] T085 [SDK] Bump version to 0.2.0 in pyproject.toml: pyproject.toml
+- [X] T078 [SDK] Replace server.py with server_v2.py (rename): src/mcp_debug_tool/server.py
+- [X] T079 [SDK] Update CLI to use new async server: src/cli/main.py
+- [X] T080 [P] [SDK] Update mcp-config-example.json with new command: mcp-config-example.json
+- [X] T081 [P] [SDK] Update README with SDK-based examples: README.md
+- [X] T082 [P] [SDK] Update development guide with async patterns: docs/development.md
+- [X] T083 [P] [SDK] Update quickstart with SDK changes: specs/001-python-debug-tool/quickstart.md
+- [X] T084 [SDK] Remove old custom JSON-RPC code: Git commit cleanup
+- [X] T085 [SDK] Bump version to 0.2.0 in pyproject.toml: pyproject.toml
 
 ---
 
