@@ -1,0 +1,13 @@
+# MCP Debug Tool Dependencies
+# Python 3.11+
+
+# Core dependencies
+pydantic>=2.0.0
+
+# Optional CLI
+typer>=0.9.0
+
+# Development dependencies
+pytest>=7.4.0
+pytest-cov>=4.1.0
+ruff>=0.1.0

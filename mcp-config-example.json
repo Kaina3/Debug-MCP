@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "python-debug": {
+      "command": "uv",
+      "args": [
+        "run",
+        "mcp-debug-server",
+        "--workspace",
+        "${workspaceFolder}"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}
