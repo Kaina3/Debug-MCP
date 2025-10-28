@@ -22,6 +22,7 @@ htmlcov/
 .tox/
 *.cover
 .hypothesis/
+manual_test/
 
 # IDE
 .vscode/

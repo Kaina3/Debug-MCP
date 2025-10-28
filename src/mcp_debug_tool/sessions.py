@@ -4,6 +4,7 @@ Session manager for debug sessions.
 Handles session lifecycle: creation, state tracking, and cleanup.
 """
 
+import asyncio
 import contextlib
 import uuid
 from datetime import datetime
@@ -426,3 +427,51 @@ class SessionManager:
         for session_id in session_ids:
             with contextlib.suppress(Exception):
                 self.end_session(session_id)
+
+    # ========================================
+    # Async Wrappers for MCP SDK Integration
+    # ========================================
+
+    async def create_session_async(self, request: StartSessionRequest) -> StartSessionResponse:
+        """
+        Async wrapper for create_session.
+        
+        Runs the synchronous create_session in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.create_session, request)
+
+    async def get_state_async(self, session_id: str) -> SessionStateResponse:
+        """
+        Async wrapper for get_state.
+        
+        Runs the synchronous get_state in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.get_state, session_id)
+
+    async def end_session_async(self, session_id: str) -> EndSessionResponse:
+        """
+        Async wrapper for end_session.
+        
+        Runs the synchronous end_session in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.end_session, session_id)
+
+    async def run_to_breakpoint_async(
+        self, session_id: str, request: BreakpointRequest
+    ) -> BreakpointResponse:
+        """
+        Async wrapper for run_to_breakpoint.
+        
+        Runs the synchronous run_to_breakpoint in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.run_to_breakpoint, session_id, request)
+
+    async def continue_execution_async(
+        self, session_id: str, request: BreakpointRequest
+    ) -> BreakpointResponse:
+        """
+        Async wrapper for continue_execution.
+        
+        Runs the synchronous continue_execution in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.continue_execution, session_id, request)
