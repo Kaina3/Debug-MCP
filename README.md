@@ -38,7 +38,7 @@ To use this tool with GitHub Copilot in VS Code, set up the MCP server configura
 
 **See [VS Code Setup Guide](docs/vscode-setup.md) for detailed instructions.**
 
-**Quick Setup:**
+**Quick Setup (Using from Debug-MCP repository):**
 
 1. Create MCP config directory (macOS/Linux):
    ```bash
@@ -51,7 +51,7 @@ To use this tool with GitHub Copilot in VS Code, set up the MCP server configura
      "mcpServers": {
        "python-debug": {
          "command": "uv",
-         "args": ["run", "mcp-debug-server", "--workspace", "/path/to/Debug-MCP"],
+         "args": ["run", "mcp-debug-server", "--workspace", "${workspaceFolder}"],
          "env": {"PYTHONUNBUFFERED": "1"}
        }
      }
@@ -60,11 +60,39 @@ To use this tool with GitHub Copilot in VS Code, set up the MCP server configura
 
 3. Restart VS Code
 
-4. Use in Copilot Chat:
-   ```
-   @workspace Set a breakpoint at line 42 in src/main.py and 
-   show me the local variables at that point.
-   ```
+**Using from Another Repository:**
+
+When using this tool from a different repository, specify the Debug-MCP installation path:
+
+```json
+{
+  "mcpServers": {
+    "python-debug": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/absolute/path/to/Debug-MCP",
+        "run",
+        "mcp-debug-server",
+        "--workspace",
+        "${workspaceFolder}"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}
+```
+
+Replace `/absolute/path/to/Debug-MCP` with the actual path to your Debug-MCP installation.
+
+**Using Copilot Chat:**
+
+```
+@workspace Set a breakpoint at line 42 in src/main.py and 
+show me the local variables at that point.
+```
 
 See `mcp-config-example.json` for a complete configuration example.
 

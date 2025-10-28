@@ -538,8 +538,8 @@ def parse_args():
     return parser.parse_args()
 
 
-async def main():
-    """Entry point for the SDK-based server"""
+async def async_main():
+    """Async entry point for the SDK-based server"""
     args = parse_args()
     
     # Configure logging
@@ -556,5 +556,10 @@ async def main():
     await server.run()
 
 
+def main():
+    """Synchronous entry point that runs the async main"""
+    asyncio.run(async_main())
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

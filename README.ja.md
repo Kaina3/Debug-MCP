@@ -37,9 +37,9 @@ VS Code の GitHub Copilot でこのツールを使用するには、MCP サー�
 
 **詳細な設定手順は [VS Code セットアップガイド](docs/vscode-setup.md) を参照してください。**
 
-**クイック設定:**
+**クイック設定（Debug-MCPリポジトリから使用する場合）:**
 
-1. MCP 設定ファイルを作成（macOS/Linux）:
+1. MCP 設定ディレクトリを作成（macOS/Linux）:
    ```bash
    mkdir -p ~/Library/Application\ Support/Code/User/globalStorage/github.copilot-chat
    ```
@@ -50,8 +50,7 @@ VS Code の GitHub Copilot でこのツールを使用するには、MCP サー�
      "mcpServers": {
        "python-debug": {
          "command": "uv",
-         "args": ["run", "python", "-m", "mcp_debug_tool.server", "--workspace", "/path/to/Debug-MCP"],
-         "cwd": "/path/to/Debug-MCP",
+         "args": ["run", "mcp-debug-server", "--workspace", "${workspaceFolder}"],
          "env": {"PYTHONUNBUFFERED": "1"}
        }
      }
@@ -60,11 +59,39 @@ VS Code の GitHub Copilot でこのツールを使用するには、MCP サー�
 
 3. VS Code を再起動
 
-4. Copilot Chat で使用:
-   ```
-   @workspace src/main.py の 42 行目にブレークポイントを設定して、
-   そこでのローカル変数を確認してください。
-   ```
+**別のリポジトリから使用する場合:**
+
+別のリポジトリからこのツールを使用する場合は、Debug-MCPのインストールパスを指定します:
+
+```json
+{
+  "mcpServers": {
+    "python-debug": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/absolute/path/to/Debug-MCP",
+        "run",
+        "mcp-debug-server",
+        "--workspace",
+        "${workspaceFolder}"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}
+```
+
+`/absolute/path/to/Debug-MCP` を実際のDebug-MCPインストールパスに置き換えてください。
+
+**Copilot Chat での使用:**
+
+```
+@workspace src/main.py の 42 行目にブレークポイントを設定して、
+そこでのローカル変数を確認してください。
+```
 
 設定例ファイルは `mcp-config-example.json` を参照してください。
 
