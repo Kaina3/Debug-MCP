@@ -25,7 +25,7 @@ print(f"Result: {z}")
 
     manager = SessionManager(tmp_path)
     
-    create_req = StartSessionRequest(entry="print_test.py")
+    create_req = StartSessionRequest(entry="print_test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     
@@ -56,7 +56,7 @@ z = x + y
 
     manager = SessionManager(tmp_path)
     
-    create_req = StartSessionRequest(entry="stderr_test.py")
+    create_req = StartSessionRequest(entry="stderr_test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     
@@ -85,7 +85,7 @@ print("All iterations complete")
 
     manager = SessionManager(tmp_path)
     
-    create_req = StartSessionRequest(entry="multiline_test.py")
+    create_req = StartSessionRequest(entry="multiline_test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     
@@ -111,7 +111,7 @@ y = x * 2
 
     manager = SessionManager(tmp_path)
     
-    create_req = StartSessionRequest(entry="json_output_test.py")
+    create_req = StartSessionRequest(entry="json_output_test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     
@@ -139,7 +139,7 @@ z = x + y
 
     manager = SessionManager(tmp_path)
     
-    create_req = StartSessionRequest(entry="logging_test.py")
+    create_req = StartSessionRequest(entry="logging_test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     

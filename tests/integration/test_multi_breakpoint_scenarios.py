@@ -4,6 +4,7 @@ Tests cover complex debugging workflows with multiple breakpoints.
 """
 
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -42,7 +43,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # First iteration
@@ -78,7 +79,7 @@ print(output)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # First breakpoint in main
@@ -113,7 +114,7 @@ print(final)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint in outer function
@@ -148,7 +149,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint in try block
@@ -184,7 +185,7 @@ print(final)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint in if branch
@@ -222,7 +223,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint after instantiation
@@ -255,7 +256,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint after comprehension
@@ -290,7 +291,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint after math operations
@@ -324,7 +325,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Breakpoint after transformations
@@ -361,7 +362,7 @@ print(total)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Run to breakpoint

@@ -3,6 +3,7 @@ Unit tests for session manager.
 """
 
 from uuid import UUID
+import sys
 
 import pytest
 
@@ -40,7 +41,7 @@ if __name__ == "__main__":
 
 def test_create_session(session_manager, sample_script):
     """Test session creation."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
 
     assert response.sessionId
@@ -59,6 +60,7 @@ def test_create_session_with_args_env(session_manager, sample_script):
         entry="test_script.py",
         args=["--flag", "value"],
         env={"VAR": "test"},
+    pythonPath=sys.executable,
     )
     response = session_manager.create_session(request)
 
@@ -69,7 +71,7 @@ def test_create_session_with_args_env(session_manager, sample_script):
 
 def test_create_session_invalid_entry(session_manager):
     """Test session creation with non-existent entry."""
-    request = StartSessionRequest(entry="nonexistent.py")
+    request = StartSessionRequest(entry="nonexistent.py", pythonPath=sys.executable)
 
     with pytest.raises(FileNotFoundError):
         session_manager.create_session(request)
@@ -83,7 +85,7 @@ def test_get_session_not_found(session_manager):
 
 def test_get_state(session_manager, sample_script):
     """Test getting session state."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
 
     state = session_manager.get_state(response.sessionId)
@@ -94,7 +96,7 @@ def test_get_state(session_manager, sample_script):
 
 def test_end_session(session_manager, sample_script):
     """Test ending a session."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
     session_id = response.sessionId
 
@@ -108,7 +110,7 @@ def test_end_session(session_manager, sample_script):
 
 def test_update_status(session_manager, sample_script):
     """Test session status update."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
 
     session = session_manager.get_session(response.sessionId)
@@ -121,7 +123,7 @@ def test_update_status(session_manager, sample_script):
 
 def test_update_breakpoint(session_manager, sample_script):
     """Test breakpoint update."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
 
     session = session_manager.get_session(response.sessionId)
@@ -145,7 +147,7 @@ def test_update_breakpoint(session_manager, sample_script):
 
 def test_update_timings(session_manager, sample_script):
     """Test timing updates."""
-    request = StartSessionRequest(entry="test_script.py")
+    request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
     response = session_manager.create_session(request)
 
     session = session_manager.get_session(response.sessionId)
@@ -164,7 +166,7 @@ class TestSessionStateTransitions:
 
     def test_idle_to_running_transition(self, session_manager, sample_script):
         """Test transition from idle to running state."""
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -176,7 +178,7 @@ class TestSessionStateTransitions:
 
     def test_running_to_paused_transition(self, session_manager, sample_script):
         """Test transition from running to paused state."""
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -188,7 +190,7 @@ class TestSessionStateTransitions:
 
     def test_paused_to_running_transition(self, session_manager, sample_script):
         """Test transition from paused back to running (continue operation)."""
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -201,7 +203,7 @@ class TestSessionStateTransitions:
 
     def test_running_to_completed_transition(self, session_manager, sample_script):
         """Test transition from running to completed state."""
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -213,7 +215,7 @@ class TestSessionStateTransitions:
 
     def test_any_state_to_error_transition(self, session_manager, sample_script):
         """Test transition to error state from any state."""
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -232,7 +234,7 @@ class TestSessionStateTransitions:
         """Test that state updates refresh the updated_at timestamp."""
         import time
 
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -251,7 +253,7 @@ class TestSessionStateTransitions:
         """Test that breakpoint updates refresh the updated_at timestamp."""
         import time
 
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 
@@ -267,7 +269,7 @@ class TestSessionStateTransitions:
         """Test that timing updates refresh the updated_at timestamp."""
         import time
 
-        request = StartSessionRequest(entry="test_script.py")
+        request = StartSessionRequest(entry="test_script.py", pythonPath=sys.executable)
         response = session_manager.create_session(request)
         session_id = response.sessionId
 

@@ -5,6 +5,7 @@ Tests request/response models and their validation rules.
 """
 
 import pytest
+import sys
 from pydantic import ValidationError
 
 from mcp_debug_tool.schemas import (
@@ -21,7 +22,7 @@ class TestStartSessionRequest:
 
     def test_valid_minimal_request(self):
         """Test valid minimal session request."""
-        request = StartSessionRequest(entry="test.py")
+        request = StartSessionRequest(entry="test.py", pythonPath=sys.executable)
         assert request.entry == "test.py"
         assert request.args is None
         assert request.env is None
@@ -45,6 +46,7 @@ class TestStartSessionRequest:
         with pytest.raises(ValidationError) as exc_info:
             StartSessionRequest(
                 entry="test.py",
+                pythonPath=sys.executable,
                 args=[f"arg{i}" for i in range(25)],  # Max is 20
             )
         assert "Too many args" in str(exc_info.value)
@@ -55,6 +57,7 @@ class TestStartSessionRequest:
             StartSessionRequest(
                 entry="test.py",
                 args=["x" * 600],  # Max is 512
+            pythonPath=sys.executable,
             )
         assert "Arg too long" in str(exc_info.value)
 
@@ -63,6 +66,7 @@ class TestStartSessionRequest:
         with pytest.raises(ValidationError) as exc_info:
             StartSessionRequest(
                 entry="test.py",
+                pythonPath=sys.executable,
                 env={f"VAR{i}": "value" for i in range(60)},  # Max is 50
             )
         assert "Too many env vars" in str(exc_info.value)
@@ -73,6 +77,7 @@ class TestStartSessionRequest:
             StartSessionRequest(
                 entry="test.py",
                 env={"x" * 100: "value"},  # Max key length is 64
+            pythonPath=sys.executable,
             )
         assert "Env key too long" in str(exc_info.value)
 
@@ -82,6 +87,7 @@ class TestStartSessionRequest:
             StartSessionRequest(
                 entry="test.py",
                 env={"KEY": "x" * 2000},  # Max value length is 1024
+            pythonPath=sys.executable,
             )
         assert "Env value too long" in str(exc_info.value)
 

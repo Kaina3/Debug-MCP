@@ -5,6 +5,7 @@ Tests that forced-termination reports (due to timeout or output cap) are properl
 """
 
 import time
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -47,6 +48,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -90,6 +92,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -123,6 +126,7 @@ z = 3  # Line 3
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -158,6 +162,7 @@ print("Done")  # Line 3 - breakpoint here
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -219,6 +224,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -251,6 +257,7 @@ class TestGuardResponses:
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -293,6 +300,7 @@ class TestGuardResponses:
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -320,6 +328,7 @@ class TestGuardResponses:
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)

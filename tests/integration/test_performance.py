@@ -4,6 +4,7 @@ Tests measure latency and throughput of debug operations.
 """
 
 import time
+import sys
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,7 @@ print(z)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=4)
 
@@ -76,7 +77,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # First breakpoint (setup)
@@ -117,7 +118,7 @@ print(z)
         
         # Create 5 sessions
         for i in range(5):
-            response = manager.create_session(StartSessionRequest(entry=str(script)))
+            response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
             session_id = response.sessionId
             session_ids.append(session_id)
 
@@ -155,7 +156,7 @@ print(z)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Run to first breakpoint
@@ -191,7 +192,7 @@ print(z)
         script = workspace_root / "large_script.py"
         script.write_text("\n".join(lines))
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=96)
 
@@ -230,7 +231,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=13)
 
@@ -266,7 +267,7 @@ print(z)
         start_time = time.time()
         
         for i in range(20):
-            create_response = manager.create_session(StartSessionRequest(entry=str(script)))
+            create_response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
             session_id = create_response.sessionId
             request = BreakpointRequest(file=str(script), line=4)
             response = manager.run_to_breakpoint(session_id, request)
@@ -295,7 +296,7 @@ print(z)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         
         # Try to set breakpoint on invalid line

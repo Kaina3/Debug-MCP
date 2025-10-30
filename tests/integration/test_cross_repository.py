@@ -70,6 +70,7 @@ class TestCrossRepositoryDebug:
 
         # Start session with the numpy script
         start_req = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=str(external_script),
             args=[],
             env={},
@@ -140,6 +141,7 @@ result = x * 2
         manager = SessionManager(workspace_root=str(tmp_path))
 
         start_req = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=str(script),
             args=[],
             env={},
@@ -173,6 +175,7 @@ result = x * 2
         manager = SessionManager(workspace_root=str(external_repo_path))
 
         start_req = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=str(external_script),
             args=[],
             env={},

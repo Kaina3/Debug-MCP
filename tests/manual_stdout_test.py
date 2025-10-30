@@ -46,7 +46,7 @@ print("Script complete!")
         
         manager = SessionManager(tmp_path)
         
-        create_req = StartSessionRequest(entry="noisy_script.py")
+        create_req = StartSessionRequest(entry="noisy_script.py", pythonPath=sys.executable)
         create_resp = manager.create_session(create_req)
         session_id = create_resp.sessionId
         

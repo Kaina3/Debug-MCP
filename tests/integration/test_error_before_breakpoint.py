@@ -6,6 +6,7 @@ and returned as structured error responses.
 """
 
 import pytest
+import sys
 
 from mcp_debug_tool.schemas import BreakpointRequest, StartSessionRequest
 from mcp_debug_tool.sessions import SessionManager
@@ -39,6 +40,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -75,6 +77,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -108,6 +111,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -141,6 +145,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -176,6 +181,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -211,6 +217,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -247,6 +254,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -281,6 +289,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -313,6 +322,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -345,6 +355,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)

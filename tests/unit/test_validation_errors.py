@@ -5,6 +5,7 @@ Tests that invalid input (bad file/line) returns structured error responses.
 """
 
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -41,7 +42,7 @@ class TestValidationErrors:
     def test_invalid_file_returns_error(self, session_manager, workspace_root):
         """Test that non-existent file returns structured error."""
         # Create session
-        create_request = StartSessionRequest(entry="nonexistent.py")
+        create_request = StartSessionRequest(entry="nonexistent.py", pythonPath=sys.executable)
         
         with pytest.raises(FileNotFoundError):
             session_manager.create_session(create_request)
@@ -52,6 +53,7 @@ class TestValidationErrors:
         """Test that line number exceeding file length returns error."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -94,7 +96,7 @@ class TestValidationErrors:
         outside_script.write_text("x = 1")
 
         # Try to create session with path outside workspace
-        create_request = StartSessionRequest(entry="../outside.py")
+        create_request = StartSessionRequest(entry="../outside.py", pythonPath=sys.executable)
 
         with pytest.raises(ValueError, match="escapes workspace"):
             session_manager.create_session(create_request)
@@ -105,6 +107,7 @@ class TestValidationErrors:
         """Test that validation errors can be converted to ExecutionError."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)

@@ -25,7 +25,7 @@ def main():
     
     # Create session
     print("\n1. Creating debug session...")
-    request = StartSessionRequest(entry="manual_test/manual_test_code.py")
+    request = StartSessionRequest(entry="manual_test/manual_test_code.py", pythonPath=sys.executable)
     response = manager.create_session(request)
     session_id = response.sessionId
     print(f"   ✓ Session created: {session_id}")
@@ -74,7 +74,7 @@ def main():
     print("\n5. Testing breakpoint on EXECUTABLE line (line 19 - addition)...")
     try:
         # Create new session
-        request2 = StartSessionRequest(entry="manual_test/manual_test_code.py")
+        request2 = StartSessionRequest(entry="manual_test/manual_test_code.py", pythonPath=sys.executable)
         response2 = manager.create_session(request2)
         session_id2 = response2.sessionId
         

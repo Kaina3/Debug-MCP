@@ -4,6 +4,7 @@ Tests cover unusual scenarios and boundary conditions.
 """
 
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -41,7 +42,7 @@ print(f"{emoji}: {message}")
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=5)
         response = manager.run_to_breakpoint(session_id, request)
@@ -68,7 +69,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=4)
         response = manager.run_to_breakpoint(session_id, request)
@@ -83,7 +84,7 @@ print(result)
         script = workspace_root / "empty.py"
         script.write_text("")
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=1)
         
@@ -106,7 +107,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=2)
         
@@ -133,7 +134,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=7)
         response = manager.run_to_breakpoint(session_id, request)
@@ -161,7 +162,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=8)
         response = manager.run_to_breakpoint(session_id, request)
@@ -190,7 +191,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=9)
         response = manager.run_to_breakpoint(session_id, request)
@@ -216,7 +217,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=6)
         response = manager.run_to_breakpoint(session_id, request)
@@ -248,7 +249,7 @@ print(area_value)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=12)
         response = manager.run_to_breakpoint(session_id, request)
@@ -285,7 +286,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=17)
         response = manager.run_to_breakpoint(session_id, request)
@@ -310,7 +311,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=4)
         response = manager.run_to_breakpoint(session_id, request)
@@ -337,7 +338,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=7)
         response = manager.run_to_breakpoint(session_id, request)
@@ -367,7 +368,7 @@ print(result, final)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=9)
         response = manager.run_to_breakpoint(session_id, request)
@@ -391,7 +392,7 @@ print(result)
 """
         )
 
-        response = manager.create_session(StartSessionRequest(entry=str(script)))
+        response = manager.create_session(StartSessionRequest(entry=str(script, pythonPath=sys.executable)))
         session_id = response.sessionId
         request = BreakpointRequest(file=str(script), line=4)
         response = manager.run_to_breakpoint(session_id, request)

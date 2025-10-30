@@ -29,7 +29,7 @@ z = x + y
     manager = SessionManager(tmp_path)
     
     # Create session without pythonPath
-    create_req = StartSessionRequest(entry="test.py")
+    create_req = StartSessionRequest(entry="test.py", pythonPath=sys.executable)
     create_resp = manager.create_session(create_req)
     session_id = create_resp.sessionId
     

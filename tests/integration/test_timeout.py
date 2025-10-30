@@ -6,6 +6,7 @@ with appropriate error responses.
 """
 
 import time
+import sys
 
 import pytest
 
@@ -42,6 +43,7 @@ print("Done")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -85,6 +87,7 @@ print(f"Computation took {elapsed:.2f}s")
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -120,6 +123,7 @@ print("Done")  # Line 5 - breakpoint here
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -156,6 +160,7 @@ class TestTimeoutErrorFormat:
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -185,6 +190,7 @@ class TestTimeoutErrorFormat:
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -213,6 +219,7 @@ class TestTimeoutErrorFormat:
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -262,6 +269,7 @@ print(z)
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -290,6 +298,7 @@ print(z)
         script_path.write_text("x = 1\n")
 
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -317,6 +326,7 @@ print("Second part")  # Line 5 - second breakpoint
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
