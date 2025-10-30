@@ -22,9 +22,9 @@ class SessionStatus(str, Enum):
 class StartSessionRequest(BaseModel):
     """Request to start a new debug session."""
     entry: str = Field(..., description="Project-relative path to script")
+    pythonPath: str = Field(..., description="Absolute path to Python interpreter (must have debugpy installed)")
     args: list[str] | None = Field(default=None, description="Command-line arguments")
     env: dict[str, str] | None = Field(default=None, description="Environment variables")
-    pythonPath: str | None = Field(default=None, description="Override Python interpreter path")
     useDap: bool | None = Field(default=True, description="Use DAP (debugpy) instead of bdb - recommended for all use cases")
 
     @field_validator('args')
@@ -106,7 +106,22 @@ VariableValue.model_rebuild()
 
 
 class BreakpointResponse(BaseModel):
-    """Response from run_to_breakpoint."""
+    """
+    Response from run_to_breakpoint.
+    
+    The locals field contains a dictionary where:
+    - Key: variable name (str)
+    - Value: dict with the following fields:
+        - type: Python type name (str)
+        - repr: string representation of the value (str)
+        - isTruncated: whether the repr was truncated (bool)
+        - length: for indexed collections like list/tuple (int, optional)
+        - isIndexed: true if this is an indexed collection (bool, optional)
+        - namedCount: number of named properties for dict/objects (int, optional)
+        - hasNamedProperties: true if has named properties (bool, optional)
+        - isExpandable: true if variable has children (bool, optional)
+        - variablesReference: DAP reference for fetching children (int, optional)
+    """
     hit: bool
     frameInfo: FrameInfo | None = None
     locals: dict[str, Any] | None = None

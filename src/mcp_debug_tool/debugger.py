@@ -120,19 +120,33 @@ class DebugController(bdb.Bdb):
 
             try:
                 repr_str, is_truncated = safe_repr(value, depth=0, max_depth=MAX_DEPTH)
+                var_type = type(value).__name__
+                
                 locals_dict[name] = {
-                    "type": type(value).__name__,
+                    "type": var_type,
                     "repr": repr_str,
                     "isTruncated": is_truncated,
                 }
 
-                # Add size info for collections
+                # Add enhanced collection information
                 if hasattr(value, "__len__"):
                     try:
                         size = len(value)
-                        locals_dict[name]["size"] = size
+                        locals_dict[name]["length"] = size
+                        
+                        # Determine if indexed (list, tuple, etc.) or named (dict, etc.)
+                        if isinstance(value, (list, tuple, set, frozenset, range)):
+                            locals_dict[name]["isIndexed"] = True
+                        elif isinstance(value, dict):
+                            locals_dict[name]["hasNamedProperties"] = True
+                            locals_dict[name]["namedCount"] = size
+                        
                         if size > MAX_CONTAINER_ITEMS:
                             locals_dict[name]["isTruncated"] = True
+                        
+                        # Mark as expandable if it has items
+                        if size > 0:
+                            locals_dict[name]["isExpandable"] = True
                     except Exception:
                         pass
 

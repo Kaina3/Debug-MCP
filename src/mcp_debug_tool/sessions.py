@@ -36,9 +36,9 @@ class DebugSession:
         self,
         session_id: str,
         entry: Path,
+        python_path: str,
         args: list[str] | None = None,
         env: dict[str, str] | None = None,
-        python_path: str | None = None,
         use_dap: bool = True,
     ):
         self.id = session_id
@@ -120,13 +120,12 @@ class SessionManager:
         if entry_path.suffix != ".py":
             raise ValueError(f"Entry must be a Python file (.py): {request.entry}")
 
-        # Validate Python path if provided
-        if request.pythonPath:
-            python_path = Path(request.pythonPath)
-            if not python_path.exists():
-                raise FileNotFoundError(f"Python interpreter not found: {request.pythonPath}")
-            if not python_path.is_file():
-                raise ValueError(f"Python path is not a file: {request.pythonPath}")
+        # Validate Python path (required)
+        python_path = Path(request.pythonPath)
+        if not python_path.exists():
+            raise FileNotFoundError(f"Python interpreter not found: {request.pythonPath}")
+        if not python_path.is_file():
+            raise ValueError(f"Python path is not a file: {request.pythonPath}")
 
         # Generate session ID
         session_id = str(uuid.uuid4())
@@ -137,9 +136,9 @@ class SessionManager:
         session = DebugSession(
             session_id=session_id,
             entry=entry_path,
+            python_path=request.pythonPath,
             args=request.args or [],
             env=request.env or {},
-            python_path=request.pythonPath,
             use_dap=use_dap,
         )
 
@@ -225,7 +224,7 @@ class SessionManager:
         return EndSessionResponse(ended=True)
 
     def run_to_breakpoint(
-        self, session_id: str, request: BreakpointRequest
+        self, session_id: str, request: BreakpointRequest, timeout: float | None = None
     ) -> BreakpointResponse:
         """
         Run session to a breakpoint and capture locals.
@@ -233,6 +232,7 @@ class SessionManager:
         Args:
             session_id: Session ID
             request: Breakpoint request with file and line
+            timeout: Optional timeout in seconds (defaults to DEFAULT_TIMEOUT_SECONDS)
 
         Returns:
             Breakpoint response with locals
@@ -247,14 +247,18 @@ class SessionManager:
         breakpoint_path = resolve_workspace_path(self.workspace_root, request.file)
         validate_file_and_line(breakpoint_path, request.line)
         
+        # Use default timeout if not specified
+        if timeout is None:
+            timeout = DEFAULT_TIMEOUT_SECONDS
+        
         # Use DAP if enabled (default)
         if session.use_dap:
-            return self._run_to_breakpoint_dap(session, breakpoint_path, request.line)
+            return self._run_to_breakpoint_dap(session, breakpoint_path, request.line, timeout)
         else:
-            return self._run_to_breakpoint_bdb(session, breakpoint_path, request.line)
+            return self._run_to_breakpoint_bdb(session, breakpoint_path, request.line, timeout)
     
     def _run_to_breakpoint_dap(
-        self, session: DebugSession, breakpoint_path: Path, line: int
+        self, session: DebugSession, breakpoint_path: Path, line: int, timeout: float
     ) -> BreakpointResponse:
         """Run to breakpoint using DAP (debugpy)."""
         from .dap_wrapper import DAPSyncWrapper
@@ -262,13 +266,11 @@ class SessionManager:
         # Initialize DAP wrapper if not already done
         if not session.dap_wrapper:
             try:
-                # Determine Python interpreter
-                python_path = session.python_path if session.python_path else sys.executable
-                
                 # Create and initialize DAP wrapper
+                # python_path is guaranteed to be set (required field)
                 session.dap_wrapper = DAPSyncWrapper()
                 session.dap_wrapper.initialize_and_launch(
-                    python_path=python_path,
+                    python_path=session.python_path,
                     script_path=session.entry,
                     args=session.args,
                     env=session.env,
@@ -293,7 +295,7 @@ class SessionManager:
                 response = session.dap_wrapper.run_to_breakpoint(
                     str(breakpoint_path),
                     line,
-                    timeout=DEFAULT_TIMEOUT_SECONDS,
+                    timeout=timeout,
                 )
                 
                 # Update session state
@@ -320,19 +322,13 @@ class SessionManager:
                 )
     
     def _run_to_breakpoint_bdb(
-        self, session: DebugSession, breakpoint_path: Path, line: int
+        self, session: DebugSession, breakpoint_path: Path, line: int, timeout: float
     ) -> BreakpointResponse:
         """Run to breakpoint using bdb (legacy)."""
         # Start subprocess if not already running
         if not session.process:
-            # Determine Python interpreter to use
-            # Priority:
-            # 1. Explicitly set python_path in session
-            # 2. Fallback to current Python (relies on runner to add target site-packages)
-            if session.python_path:
-                python_executable = session.python_path
-            else:
-                python_executable = sys.executable
+            # Use the specified Python interpreter (required field)
+            python_executable = session.python_path
             
             # Path to runner script
             runner_script = Path(__file__).parent / "runner_main.py"
@@ -383,7 +379,7 @@ class SessionManager:
                 import select
                 
                 # Wait for output with timeout
-                ready, _, _ = select.select([session.process.stdout], [], [], DEFAULT_TIMEOUT_SECONDS)
+                ready, _, _ = select.select([session.process.stdout], [], [], timeout)
                 
                 if ready:
                     response_line = session.process.stdout.readline()
@@ -440,7 +436,7 @@ class SessionManager:
                         completed=False,
                         error=ExecutionError(
                             type="TimeoutError",
-                            message=f"Execution timed out after {DEFAULT_TIMEOUT_SECONDS}s",
+                            message=f"Execution timed out after {timeout}s",
                         ),
                     )
 

@@ -68,6 +68,10 @@ class MCPServerV2:
                                 "type": "string",
                                 "description": "Project-relative path to Python script",
                             },
+                            "pythonPath": {
+                                "type": "string",
+                                "description": "Absolute path to Python interpreter (must have debugpy installed)",
+                            },
                             "args": {
                                 "type": "array",
                                 "items": {"type": "string"},
@@ -78,12 +82,8 @@ class MCPServerV2:
                                 "additionalProperties": {"type": "string"},
                                 "description": "Environment variables",
                             },
-                            "pythonPath": {
-                                "type": "string",
-                                "description": "Path to Python interpreter (optional)",
-                            },
                         },
-                        "required": ["entry"],
+                        "required": ["entry", "pythonPath"],
                     },
                 ),
                 Tool(

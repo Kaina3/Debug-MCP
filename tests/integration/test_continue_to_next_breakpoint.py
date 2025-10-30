@@ -6,6 +6,7 @@ Tests the full flow of continuing within the same session.
 
 
 import pytest
+import sys
 
 from mcp_debug_tool.schemas import BreakpointRequest, StartSessionRequest
 from mcp_debug_tool.sessions import SessionManager
@@ -52,7 +53,8 @@ class TestContinueToNextBreakpoint:
         create_request = StartSessionRequest(
             entry=multi_breakpoint_script.relative_to(
                 session_manager.workspace_root
-            ).as_posix()
+            ).as_posix(),
+            pythonPath=sys.executable,
         )
         create_response = session_manager.create_session(create_request)
         session_id = create_response.sessionId
@@ -93,7 +95,8 @@ class TestContinueToNextBreakpoint:
         create_request = StartSessionRequest(
             entry=multi_breakpoint_script.relative_to(
                 session_manager.workspace_root
-            ).as_posix()
+            ).as_posix(),
+            pythonPath=sys.executable,
         )
         create_response = session_manager.create_session(create_request)
         session_id = create_response.sessionId
@@ -122,7 +125,8 @@ class TestContinueToNextBreakpoint:
         create_request = StartSessionRequest(
             entry=multi_breakpoint_script.relative_to(
                 session_manager.workspace_root
-            ).as_posix()
+            ).as_posix(),
+            pythonPath=sys.executable,
         )
         create_response = session_manager.create_session(create_request)
         session_id = create_response.sessionId
@@ -158,7 +162,8 @@ class TestContinueToNextBreakpoint:
         create_request = StartSessionRequest(
             entry=multi_breakpoint_script.relative_to(
                 session_manager.workspace_root
-            ).as_posix()
+            ).as_posix(),
+            pythonPath=sys.executable,
         )
         create_response = session_manager.create_session(create_request)
         session_id = create_response.sessionId
@@ -204,7 +209,8 @@ z = 3  # Line 3
 
         # Create session
         create_request = StartSessionRequest(
-            entry=script_path.relative_to(session_manager.workspace_root).as_posix()
+            entry=script_path.relative_to(session_manager.workspace_root).as_posix(),
+            pythonPath=sys.executable,
         )
         create_response = session_manager.create_session(create_request)
         session_id = create_response.sessionId

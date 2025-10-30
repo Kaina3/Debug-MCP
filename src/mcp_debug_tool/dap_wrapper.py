@@ -65,6 +65,7 @@ class DAPSyncWrapper:
         self.general_event_queue: queue.Queue[dict[str, Any]] = queue.Queue()
         
         self._initialized = False
+        self._configuration_done = False  # Track if configurationDone has been sent
         self._thread_id: int | None = None
 
     def initialize_and_launch(
@@ -134,11 +135,12 @@ class DAPSyncWrapper:
             # Step 6: Wait for initialized event
             self._wait_for_initialized_event()
 
-            # Step 7: Send configurationDone
-            self._send_configuration_done()
+            # Note: configurationDone is NOT sent here
+            # It will be sent in run_to_breakpoint() after breakpoints are set
+            # This prevents the program from starting before breakpoints are configured
 
             self._initialized = True
-            logger.info("DAP session initialized and ready (reverse connection)")
+            logger.info("DAP session initialized and ready (reverse connection, waiting for breakpoints)")
 
         except Exception as e:
             logger.error(f"Failed to initialize DAP session: {e}")
@@ -178,10 +180,40 @@ class DAPSyncWrapper:
             # Step 1: Set breakpoint
             self._set_breakpoints(file, [line])
 
-            # Step 2: Continue execution (or start if first time)
-            self._continue_execution()
+            # Step 2: Send configurationDone on first run (starts execution)
+            if not self._configuration_done:
+                self._send_configuration_done()
+                self._configuration_done = True
+                logger.info("Sent configurationDone - program execution will begin")
 
-            # Step 3: Wait for stopped event
+            # Step 3: Handle first-time execution flow
+            if self._thread_id is None:
+                # First time: execution stopped at debugpy.breakpoint() in wrapper
+                # We need to:
+                # 1. Wait for the entry breakpoint stop event
+                # 2. Get thread ID
+                # 3. Continue past the entry breakpoint to reach user breakpoints
+                
+                logger.debug("First breakpoint call - waiting for entry breakpoint stop")
+                
+                # Wait for stopped event at entry breakpoint (debugpy.breakpoint())
+                entry_stop_event = self._wait_for_event('stopped', timeout=5.0)
+                if not entry_stop_event:
+                    raise RuntimeError("Did not receive entry breakpoint stop event")
+                
+                # Get thread ID from the stop event
+                self._thread_id = entry_stop_event['body'].get('threadId')
+                logger.debug(f"Stopped at entry breakpoint, thread ID: {self._thread_id}")
+                
+                # Continue past the entry breakpoint
+                self._continue_execution()
+                logger.debug("Continued past entry breakpoint, now waiting for user breakpoint")
+
+            else:
+                # Not first time - continue from current position
+                self._continue_execution()
+
+            # Step 4: Wait for stopped event at user breakpoint
             stopped_event = self._wait_for_event('stopped', timeout)
 
             if not stopped_event:
@@ -195,14 +227,14 @@ class DAPSyncWrapper:
                     )
                 )
 
-            # Step 4: Extract frame info
+            # Step 5: Extract frame info
             reason = stopped_event['body'].get('reason')
             if reason != 'breakpoint':
                 logger.warning(f"Stopped for reason: {reason}")
 
             self._thread_id = stopped_event['body'].get('threadId')
 
-            # Step 5: Get stack frames
+            # Step 6: Get stack frames
             frames = self._get_stack_frames(self._thread_id)
             if not frames:
                 return BreakpointResponse(
@@ -220,7 +252,7 @@ class DAPSyncWrapper:
                 line=top_frame.get('line', line)
             )
 
-            # Step 6: Get variables
+            # Step 7: Get variables
             locals_dict = self._get_frame_variables(top_frame['id'])
 
             return BreakpointResponse(
@@ -498,6 +530,10 @@ class DAPSyncWrapper:
 
         # Create wrapper script that uses debugpy.connect()
         # This makes debugpy connect TO our listening socket
+        # 
+        # KEY INSIGHT: debugpy.breakpoint() creates an initial breakpoint
+        # that prevents execution until DAP client sends configurationDone.
+        # This ensures breakpoints can be set before the script runs.
         wrapper_code = f"""
 import sys
 import debugpy
@@ -505,11 +541,17 @@ import debugpy
 # Connect to DAP client (reverse connection)
 debugpy.connect(('{ self.debugpy_host}', {self.debugpy_port}))
 
-# Wait for debugger to attach
+# Wait for client to complete initialization
 debugpy.wait_for_client()
 
-# Import and run the target script
+# Set up sys.argv for the target script
 sys.argv = {[str(script_path)] + (args or [])}
+
+# Create an entry breakpoint - execution pauses here until configurationDone
+# This allows the DAP client to set breakpoints before script execution begins
+debugpy.breakpoint()
+
+# Load and execute the target script
 with open({repr(str(script_path))}, 'r') as f:
     code = compile(f.read(), {repr(str(script_path))}, 'exec')
     exec(code, {{'__name__': '__main__', '__file__': {repr(str(script_path))}}})
@@ -663,28 +705,15 @@ with open({repr(str(script_path))}, 'r') as f:
         logger.debug(f"Set {len(lines)} breakpoints in {file}")
 
     def _continue_execution(self) -> None:
-        """Continue execution (or start if first time)."""
+        """Continue execution from current position."""
         if self._thread_id is None:
-            # First continue - get actual thread IDs
-            threads_response = self.client.send_request('threads')
-            if not threads_response.get('success', True):
-                raise RuntimeError(f"threads request failed: {threads_response.get('message')}")
-            
-            threads = threads_response.get('body', {}).get('threads', [])
-            if not threads:
-                raise RuntimeError("No threads available")
-            
-            # Use first thread
-            thread_id = threads[0]['id']
-            logger.debug(f"Using thread ID {thread_id} for first continue")
-        else:
-            thread_id = self._thread_id
+            raise RuntimeError("Cannot continue: thread_id not set")
 
         # Send continue request - NOTE: debugpy may not send response, only events
         # So we use a short timeout and ignore timeout errors
         try:
             response = self.client.send_request('continue', {
-                'threadId': thread_id,
+                'threadId': self._thread_id,
             }, timeout=1.0)
 
             if not response.get('success', True):
@@ -693,7 +722,7 @@ with open({repr(str(script_path))}, 'r') as f:
             # This is OK - debugpy often doesn't send response, only sends stopped/continued events
             logger.debug("Continue request timed out (this is normal - waiting for events)")
 
-        logger.debug("Continue request sent")
+        logger.debug(f"Continue request sent for thread {self._thread_id}")
 
     def _get_stack_frames(self, thread_id: int) -> list[dict[str, Any]]:
         """Get stack frames for a thread."""
@@ -743,21 +772,68 @@ with open({repr(str(script_path))}, 'r') as f:
 
             variables = vars_response.get('body', {}).get('variables', [])
 
-            # Convert to MCP format
+            # Convert to MCP format with enhanced information
             for var in variables:
                 name = var.get('name', '')
                 value = var.get('value', '')
                 var_type = var.get('type', 'unknown')
+                variables_ref = var.get('variablesReference', 0)
 
                 # Skip private variables (starting with __)
                 if name.startswith('__'):
                     continue
 
-                all_vars[name] = {
+                var_info: dict[str, Any] = {
                     'type': var_type,
                     'repr': value,
                     'isTruncated': False,
                 }
+                
+                # For collection types, use evaluate to get accurate length
+                collection_types = ('list', 'tuple', 'dict', 'set', 'str', 'frozenset', 'bytes', 'bytearray')
+                if var_type in collection_types:
+                    try:
+                        eval_response = self.client.send_request('evaluate', {
+                            'expression': f'len({name})',
+                            'frameId': frame_id,
+                            'context': 'watch',
+                        })
+                        
+                        if eval_response.get('success'):
+                            length_str = eval_response.get('body', {}).get('result', '')
+                            try:
+                                length = int(length_str)
+                                var_info['length'] = length
+                                
+                                # Mark as indexed for list-like types
+                                if var_type in ('list', 'tuple', 'str', 'bytes', 'bytearray'):
+                                    var_info['isIndexed'] = True
+                                
+                                # Mark as having named properties for dict-like types
+                                if var_type in ('dict',):
+                                    var_info['hasNamedProperties'] = True
+                                    var_info['namedCount'] = length
+                                
+                                # Mark large collections as truncated
+                                if length > 100:
+                                    var_info['isTruncated'] = True
+                                    
+                            except (ValueError, TypeError):
+                                # If we can't parse the length, just skip it
+                                pass
+                    except Exception:
+                        # If evaluate fails, fall back to checking variablesReference
+                        pass
+                
+                # If variable has children (is expandable), note it
+                # Empty collections should not be marked as expandable
+                if variables_ref > 0:
+                    # Only mark as expandable if length is not explicitly 0
+                    if 'length' not in var_info or var_info['length'] > 0:
+                        var_info['isExpandable'] = True
+                        var_info['variablesReference'] = variables_ref
+                
+                all_vars[name] = var_info
 
         return all_vars
 
