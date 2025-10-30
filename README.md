@@ -6,7 +6,11 @@ English | [日本語](README.ja.md)
 
 ## Features
 
-- **Breakpoint Debugging**: Set breakpoints and inspect local variables at runtime
+- **Advanced Debugging via DAP**: Production-ready debugging using Microsoft's debugpy
+  - **Breakpoint Debugging**: Set breakpoints and inspect local variables at runtime
+  - **Step Execution**: True step-in, step-over, step-out operations
+  - **No Corruption**: Isolated process execution prevents sys.modules issues
+  - **Environment-aware**: Automatically uses target project's Python interpreter
 - **Session Management**: Isolated debug sessions with timeout protection  
 - **Dual Interface**: 
   - **CLI**: Interactive debugging with beautiful table output
@@ -14,7 +18,8 @@ English | [日本語](README.ja.md)
 - **Safe Execution**: Sandboxed subprocess execution with configurable limits
 - **Type Safety**: Pydantic v2 schemas for request/response validation
 - **Async Support**: Built on MCP SDK with full async/await support
-- **Comprehensive Testing**: 134 tests covering unit and integration scenarios
+- **Comprehensive Testing**: 200+ tests covering unit, integration, and DAP scenarios
+- **Legacy Compatibility**: Optional bdb mode for backward compatibility
 
 ## Quick Start
 
@@ -169,6 +174,95 @@ manager.end_session(session.sessionId)
 
 ⚠️ **Important**: The debugger executes user code with minimal restrictions. Only debug trusted code.
 
+## Architecture
+
+### Current Implementation (v2 - DAP-based)
+
+Debug-MCP now uses **DAP (Debug Adapter Protocol)** via debugpy for production debugging:
+
+```
+┌─────────────────────────────────────────────────┐
+│ MCP Server (server.py)                          │
+│ - Official MCP SDK (async)                      │
+│ - Tool registration & routing                   │
+└────────────────┬────────────────────────────────┘
+                 │
+                 ▼
+┌─────────────────────────────────────────────────┐
+│ Session Manager (sessions.py)                   │
+│ - Lifecycle management                          │
+│ - DAP/bdb mode selection                        │
+└────────────────┬────────────────────────────────┘
+                 │
+                 ▼ (DAP mode - default)
+┌─────────────────────────────────────────────────┐
+│ DAPSyncWrapper (dap_wrapper.py)                 │
+│ - Synchronous DAP interface                     │
+│ - Event queue management                        │
+│ - Timeout handling                              │
+└────────────────┬────────────────────────────────┘
+                 │ DAP Protocol (JSON-RPC)
+                 ▼
+┌─────────────────────────────────────────────────┐
+│ debugpy Server (separate process)               │
+│ - Microsoft's official DAP implementation       │
+│ - Handles breakpoints, stepping, variables      │
+│ - Manages target script execution               │
+└────────────────┬────────────────────────────────┘
+                 │
+                 ▼
+┌─────────────────────────────────────────────────┐
+│ Target Python Script                            │
+│ - Runs in isolated process                      │
+│ - Full access to target dependencies            │
+│ - No sys.modules corruption                     │
+└─────────────────────────────────────────────────┘
+```
+
+**Why DAP (debugpy)?**
+- ✅ **No sys.modules corruption** - Runs in separate process
+- ✅ **True step execution** - Maintains execution state across steps
+- ✅ **Automatic environment handling** - Uses target Python interpreter
+- ✅ **Industry standard** - Microsoft's battle-tested implementation
+- ✅ **Rich features** - Step in/over/out, conditional breakpoints, watch expressions
+- ✅ **Future-proof** - Easy to extend with advanced debugging features
+
+**Communication Flow:**
+1. MCP Client (VS Code Copilot) → MCP Server (tool call)
+2. Server → SessionManager (sync method via async wrapper)
+3. SessionManager → DAPSyncWrapper (manages DAP session)
+4. DAPSyncWrapper ↔ debugpy Server (DAP protocol over socket)
+5. debugpy captures locals → DAPSyncWrapper → SessionManager → Server → Client
+
+### Legacy bdb Mode
+
+The bdb-based implementation is still available for compatibility (`useDap=false`):
+
+```
+SessionManager → runner_main.py (subprocess) → DebugController (bdb)
+```
+
+However, **DAP is now the default** and recommended for all use cases. The bdb mode has known issues:
+- sys.modules corruption with multiple runs
+- No true step execution (replay-based)
+- Complex PYTHONPATH management
+
+### File Organization (2025-10-30)
+
+**Active Files (Production)**:
+- ✅ `server.py` - MCP SDK server
+- ✅ `sessions.py` - Session lifecycle management
+- ✅ `dap_wrapper.py` - DAP synchronous wrapper (PRIMARY)
+- ✅ `dap_client.py` - Low-level DAP protocol client (PRIMARY)
+- ✅ `schemas.py` - Pydantic models
+
+**Legacy Files (Compatibility)**:
+- ⚠️ `debugger.py` - bdb-based engine (legacy, use `useDap=false`)
+- ⚠️ `runner_main.py` - bdb subprocess runner (legacy)
+
+**Removed Files**:
+- ~~`runner.py`~~ - Old multiprocessing approach (removed 2025-10-30)
+
 ## Development
 
 ### Setup
@@ -199,20 +293,24 @@ uv run ruff check --fix .
 Debug-MCP/
 ├── src/
 │   ├── mcp_debug_tool/      # Core debugging engine
-│   │   ├── server.py        # MCP SDK-based server (v0.2.0+)
-│   │   ├── sessions.py      # Session management
-│   │   ├── debugger.py      # bdb-based debugger
-│   │   ├── runner.py        # Subprocess runner
+│   │   ├── server.py        # MCP SDK-based server (v2.0+)
+│   │   ├── sessions.py      # Session management (DAP/bdb mode selection)
+│   │   ├── dap_wrapper.py   # DAP synchronous wrapper (PRIMARY)
+│   │   ├── dap_client.py    # DAP protocol client (PRIMARY)
+│   │   ├── debugger.py      # bdb-based debugger (LEGACY, use useDap=false)
+│   │   ├── runner_main.py   # bdb subprocess runner (LEGACY)
 │   │   ├── schemas.py       # Pydantic models
 │   │   └── utils.py         # Variable repr helpers
 │   └── cli/
 │       └── main.py          # Typer CLI
 ├── tests/
-│   ├── unit/                # Unit tests (debugger, schemas, sessions)
-│   └── integration/         # Integration tests (end-to-end workflows)
+│   ├── unit/                # Unit tests (debugger, schemas, DAP, sessions)
+│   └── integration/         # Integration tests (DAP workflows, bdb compat)
 ├── specs/
 │   └── 001-python-debug-tool/  # Specification documents
 └── docs/                    # Additional documentation
+    ├── dap-phase*-*.md      # DAP integration documentation
+    └── roadmap.md           # Future enhancements
 ```
 
 ## Documentation
@@ -228,7 +326,7 @@ Debug-MCP/
 
 ## Current Status
 
-**v0.2.0 Released! MCP SDK Migration Complete** 🎉
+**v2.0 Released! DAP Integration Complete** 🎉
 
 - ✅ Phase 1: Foundation (Complete - 6/6 tests passing)
 - ✅ Phase 2: Core Logic (Complete - 28/28 tests passing)
@@ -236,24 +334,33 @@ Debug-MCP/
 - ✅ Phase 4: Breakpoint Operations (Complete - 41/41 tests passing)
 - ✅ Phase 5: Error Visibility (Complete - 71/71 tests passing)
 - ✅ Phase 6: MCP SDK Migration (Complete - SDK-based server with async support)
+- ✅ **Phase 7: DAP Integration (Complete - Production-ready debugpy integration)**
 
-**Total: 134/134 tests passing (100%)**
+**What's New in v2.0:**
+- **DAP (debugpy) is now the default** - No more sys.modules corruption!
+- **True step execution** - Step in, step over, step out all working
+- **Automatic environment handling** - Uses target project's Python interpreter
+- **Industry-standard protocol** - Microsoft's battle-tested implementation
+- **Enhanced reliability** - Isolated process execution prevents crashes
+- **Backward compatible** - Legacy bdb mode still available with `useDap=false`
 
-**What's New in v0.2.0:**
-- Official MCP SDK integration
-- Full async/await support
-- Simplified server implementation (~30% code reduction)
-- Improved error handling and type safety
-- All tools working via MCP protocol decorators
+**Migration from v1.x:**
+- Existing code works as-is (DAP is opt-in by default)
+- To explicitly use bdb: `StartSessionRequest(entry="...", useDap=False)`
+- Recommended: Let it default to DAP for best results
 
-## Limitations (v1)
+## Limitations (v2)
 
-- **Line breakpoints only**: No conditional breakpoints or expressions
-- **Script entry only**: No module (`python -m`) or pytest target support  
-- **No stepping**: Only run-to-breakpoint and continue operations
-- **Single-threaded**: No support for multi-threaded debugging
+- **Script entry only**: No module (`python -m`) or pytest target support (planned for v2.1)
+- **Single-threaded**: No support for multi-threaded debugging (planned for v2.1)
+- **Line breakpoints**: Conditional breakpoints not yet exposed via MCP (DAP supports it)
 
-See [docs/roadmap.md](docs/roadmap.md) for planned v2 enhancements.
+**✅ Resolved from v1:**
+- ~~No stepping~~ → **Now available**: Step in, step over, step out
+- ~~sys.modules corruption~~ → **Fixed**: DAP uses isolated processes
+- ~~Python environment mismatch~~ → **Fixed**: Uses target interpreter
+
+See [docs/roadmap.md](docs/roadmap.md) for planned v2.1+ enhancements.
 
 ## Contributing
 

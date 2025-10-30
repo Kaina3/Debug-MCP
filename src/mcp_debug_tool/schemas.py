@@ -25,7 +25,7 @@ class StartSessionRequest(BaseModel):
     args: list[str] | None = Field(default=None, description="Command-line arguments")
     env: dict[str, str] | None = Field(default=None, description="Environment variables")
     pythonPath: str | None = Field(default=None, description="Override Python interpreter path")
-    useDap: bool | None = Field(default=False, description="Use DAP (debugpy) instead of bdb (experimental)")
+    useDap: bool | None = Field(default=True, description="Use DAP (debugpy) instead of bdb - recommended for all use cases")
 
     @field_validator('args')
     @classmethod
