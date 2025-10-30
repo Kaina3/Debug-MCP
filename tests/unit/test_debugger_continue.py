@@ -22,7 +22,7 @@ class TestDebuggerContinue:
         try:
             debugger = DebugController()
             # Try to continue without running first
-            response = debugger.continue_execution(str(script_path), 2)
+            response, _ = debugger.continue_execution(str(script_path), 2)
 
             assert response.hit is False
             assert response.error is not None
@@ -49,7 +49,7 @@ z = 2  # Line 4 - second breakpoint (not reached)
             assert response1.hit is True
 
             # Continue - should encounter exception
-            response2 = debugger.continue_execution(str(script_path), 4)
+            response2, debugger = debugger.continue_execution(str(script_path), 4)
             assert response2.hit is False
             assert response2.error is not None
             assert "ZeroDivisionError" in response2.error.type
@@ -78,7 +78,7 @@ y = 2  # Line 3
             assert len(debugger.globals_dict) > 0
 
             # Continue call should have access to globals
-            debugger.continue_execution(str(script_path), 3)
+            response2, debugger = debugger.continue_execution(str(script_path), 3)
             # Note: May not hit depending on actual line execution
 
         finally:
@@ -101,7 +101,7 @@ b = 2
             assert response1.hit is True
 
             # Continue should return proper ContinueResponse
-            response2 = debugger.continue_execution(str(script_path), 3)
+            response2, debugger = debugger.continue_execution(str(script_path), 3)
 
             # Response should have all required fields
             assert hasattr(response2, 'hit')

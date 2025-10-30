@@ -68,6 +68,10 @@ class MCPServerV2:
                                 "type": "string",
                                 "description": "Project-relative path to Python script",
                             },
+                            "pythonPath": {
+                                "type": "string",
+                                "description": "Absolute path to Python interpreter (must have debugpy installed)",
+                            },
                             "args": {
                                 "type": "array",
                                 "items": {"type": "string"},
@@ -78,12 +82,8 @@ class MCPServerV2:
                                 "additionalProperties": {"type": "string"},
                                 "description": "Environment variables",
                             },
-                            "pythonPath": {
-                                "type": "string",
-                                "description": "Path to Python interpreter (optional)",
-                            },
                         },
-                        "required": ["entry"],
+                        "required": ["entry", "pythonPath"],
                     },
                 ),
                 Tool(
@@ -160,6 +160,48 @@ class MCPServerV2:
                         "required": ["sessionId"],
                     },
                 ),
+                Tool(
+                    name="sessions_step_in",
+                    description="Step into the next function call (requires active breakpoint)",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID",
+                            },
+                        },
+                        "required": ["sessionId"],
+                    },
+                ),
+                Tool(
+                    name="sessions_step_over",
+                    description="Step over the current line (requires active breakpoint)",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID",
+                            },
+                        },
+                        "required": ["sessionId"],
+                    },
+                ),
+                Tool(
+                    name="sessions_step_out",
+                    description="Step out of the current function (requires active breakpoint)",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {
+                            "sessionId": {
+                                "type": "string",
+                                "description": "The debug session ID",
+                            },
+                        },
+                        "required": ["sessionId"],
+                    },
+                ),
             ]
 
         @self.server.call_tool()
@@ -176,6 +218,12 @@ class MCPServerV2:
                     return await self._handle_sessions_state(arguments)
                 elif name == "sessions_end":
                     return await self._handle_sessions_end(arguments)
+                elif name == "sessions_step_in":
+                    return await self._handle_sessions_step_in(arguments)
+                elif name == "sessions_step_over":
+                    return await self._handle_sessions_step_over(arguments)
+                elif name == "sessions_step_out":
+                    return await self._handle_sessions_step_out(arguments)
                 else:
                     return [
                         TextContent(
@@ -493,6 +541,174 @@ class MCPServerV2:
             ]
         except Exception as e:
             logger.exception("Error ending session")
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": type(e).__name__,
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+
+    async def _handle_sessions_step_in(self, arguments: dict) -> list[TextContent]:
+        """
+        Handler for sessions_step_in tool.
+        
+        Steps into the next function call.
+        """
+        try:
+            session_id = arguments.get("sessionId")
+            if not session_id:
+                return [
+                    TextContent(
+                        type="text",
+                        text=json.dumps({
+                            "error": {
+                                "type": "ValueError",
+                                "message": "sessionId is required",
+                            }
+                        }),
+                    )
+                ]
+            
+            response = await self.session_manager.step_in_async(session_id)
+            result = response.model_dump()
+            
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps(result),
+                )
+            ]
+        except KeyError as e:
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": "SessionNotFound",
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+        except Exception as e:
+            logger.exception("Error in step_in")
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": type(e).__name__,
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+
+    async def _handle_sessions_step_over(self, arguments: dict) -> list[TextContent]:
+        """
+        Handler for sessions_step_over tool.
+        
+        Steps over the current line.
+        """
+        try:
+            session_id = arguments.get("sessionId")
+            if not session_id:
+                return [
+                    TextContent(
+                        type="text",
+                        text=json.dumps({
+                            "error": {
+                                "type": "ValueError",
+                                "message": "sessionId is required",
+                            }
+                        }),
+                    )
+                ]
+            
+            response = await self.session_manager.step_over_async(session_id)
+            result = response.model_dump()
+            
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps(result),
+                )
+            ]
+        except KeyError as e:
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": "SessionNotFound",
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+        except Exception as e:
+            logger.exception("Error in step_over")
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": type(e).__name__,
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+
+    async def _handle_sessions_step_out(self, arguments: dict) -> list[TextContent]:
+        """
+        Handler for sessions_step_out tool.
+        
+        Steps out of the current function.
+        """
+        try:
+            session_id = arguments.get("sessionId")
+            if not session_id:
+                return [
+                    TextContent(
+                        type="text",
+                        text=json.dumps({
+                            "error": {
+                                "type": "ValueError",
+                                "message": "sessionId is required",
+                            }
+                        }),
+                    )
+                ]
+            
+            response = await self.session_manager.step_out_async(session_id)
+            result = response.model_dump()
+            
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps(result),
+                )
+            ]
+        except KeyError as e:
+            return [
+                TextContent(
+                    type="text",
+                    text=json.dumps({
+                        "error": {
+                            "type": "SessionNotFound",
+                            "message": str(e),
+                        }
+                    }),
+                )
+            ]
+        except Exception as e:
+            logger.exception("Error in step_out")
             return [
                 TextContent(
                     type="text",

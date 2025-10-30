@@ -4,7 +4,7 @@ Integration tests for run_to_breakpoint functionality.
 Tests the full flow from session creation to breakpoint hit.
 """
 
-
+import sys
 import pytest
 
 from mcp_debug_tool.schemas import BreakpointRequest, StartSessionRequest
@@ -48,6 +48,7 @@ class TestRunToBreakpoint:
         """Test that running to first breakpoint returns expected locals."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=test_script.relative_to(session_manager.workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -87,6 +88,7 @@ class TestRunToBreakpoint:
         """Test running to a module-level breakpoint."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=test_script.relative_to(session_manager.workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -115,13 +117,14 @@ class TestRunToBreakpoint:
         """Test error handling for invalid file path."""
         # Create session with non-existent script
         with pytest.raises(FileNotFoundError):
-            create_request = StartSessionRequest(entry="nonexistent.py")
+            create_request = StartSessionRequest(entry="nonexistent.py", pythonPath=sys.executable)
             session_manager.create_session(create_request)
 
     def test_invalid_line_number(self, session_manager, test_script):
         """Test error handling for invalid line number."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=test_script.relative_to(session_manager.workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -152,6 +155,7 @@ print(f"Args: {args}")
 
         # Create session with args
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(session_manager.workspace_root).as_posix(),
             args=["arg1", "arg2"],
         )
@@ -185,6 +189,7 @@ print(f"Debug: {debug_mode}")  # Line 3
 
         # Create session with env vars
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(session_manager.workspace_root).as_posix(),
             env={"DEBUG_MODE": "on"},
         )
@@ -211,6 +216,7 @@ print(f"Debug: {debug_mode}")  # Line 3
         """Test that session state is updated after breakpoint."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=test_script.relative_to(session_manager.workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)

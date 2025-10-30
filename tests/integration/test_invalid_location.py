@@ -6,6 +6,7 @@ and return structured error responses.
 """
 
 import pytest
+import sys
 
 from mcp_debug_tool.schemas import BreakpointRequest, StartSessionRequest
 from mcp_debug_tool.sessions import SessionManager
@@ -47,6 +48,7 @@ class TestInvalidFileLocation:
         """Test that breakpoint on non-existent file fails."""
         # Create session with valid script
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -70,6 +72,7 @@ class TestInvalidFileLocation:
         """Test that file outside workspace is rejected."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -99,6 +102,7 @@ class TestInvalidFileLocation:
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -130,6 +134,7 @@ class TestInvalidFileLocation:
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=entry_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -161,6 +166,7 @@ class TestInvalidLineNumber:
         """Test that line number beyond file length is rejected."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -211,6 +217,7 @@ line 5
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -242,6 +249,7 @@ z = 3""")  # 3 lines total
 
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=script_path.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -271,6 +279,7 @@ class TestInvalidLocationErrorResponse:
         """Test that invalid file error has proper structure."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -298,6 +307,7 @@ class TestInvalidLocationErrorResponse:
         """Test that invalid line error has proper structure."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -325,6 +335,7 @@ class TestInvalidLocationErrorResponse:
         """Test that path escape error has proper structure."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)
@@ -352,6 +363,7 @@ class TestInvalidLocationErrorResponse:
         """Test that validation errors prevent reaching breakpoint."""
         # Create session
         create_request = StartSessionRequest(
+            pythonPath=sys.executable,
             entry=valid_script.relative_to(workspace_root).as_posix()
         )
         create_response = session_manager.create_session(create_request)

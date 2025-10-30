@@ -10,6 +10,7 @@ Includes:
 import logging
 import time
 from pathlib import Path
+from typing import Any
 
 # Execution guard constants
 DEFAULT_TIMEOUT_SECONDS = 20
@@ -24,12 +25,12 @@ MAX_ENV_KEY_LENGTH = 64
 MAX_ENV_VALUE_LENGTH = 1024
 
 
-def resolve_workspace_path(workspace_root: Path, relative_path: str) -> Path:
+def resolve_workspace_path(workspace_root: Path | str, relative_path: str) -> Path:
     """
     Resolve a project-relative path safely within the workspace.
 
     Args:
-        workspace_root: Absolute path to workspace root
+        workspace_root: Absolute path to workspace root (Path or str)
         relative_path: Project-relative path string
 
     Returns:
@@ -38,9 +39,15 @@ def resolve_workspace_path(workspace_root: Path, relative_path: str) -> Path:
     Raises:
         ValueError: If path escapes workspace or doesn't exist
     """
+    # Convert to Path if string
+    workspace_root = Path(workspace_root) if isinstance(workspace_root, str) else workspace_root
+    
     if not workspace_root.is_absolute():
         raise ValueError(f"Workspace root must be absolute: {workspace_root}")
 
+    # Resolve both paths to handle symlinks consistently
+    workspace_root = workspace_root.resolve()
+    
     # Resolve the path
     resolved = (workspace_root / relative_path).resolve()
 
@@ -188,9 +195,12 @@ def truncate_string(s: str, max_length: int = MAX_REPR_LENGTH) -> tuple[str, boo
     return s[:max_length] + "...", True
 
 
-def safe_repr(obj, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str, bool]:
+def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str, bool]:
     """
-    Safe representation of an object with depth and size limits.
+    Get safe string representation of object with depth and length limits.
+    
+    CRITICAL: This function is import-safe and will NOT trigger any imports
+    or __repr__ methods that might cause import side effects.
 
     Args:
         obj: Object to represent
@@ -204,11 +214,140 @@ def safe_repr(obj, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str, boo
         return f"<max depth reached: {type(obj).__name__}>", True
 
     try:
-        # Get basic repr
-        repr_str = repr(obj)
-        return truncate_string(repr_str)
-    except Exception:
-        return f"<repr failed: {type(obj).__name__}>", True
+        obj_type = type(obj)
+        obj_type_name = obj_type.__name__
+        
+        # Handle None first
+        if obj is None:
+            return "None", False
+        
+        # Handle simple built-in types that are safe to repr
+        if isinstance(obj, bool):
+            return "True" if obj else "False", False
+        
+        if isinstance(obj, int):
+            s = str(obj)
+            if len(s) > MAX_REPR_LENGTH:
+                return s[:MAX_REPR_LENGTH] + "...", True
+            return s, False
+        
+        if isinstance(obj, float):
+            s = str(obj)
+            if len(s) > MAX_REPR_LENGTH:
+                return s[:MAX_REPR_LENGTH] + "...", True
+            return s, False
+        
+        if isinstance(obj, str):
+            # Safely repr string without calling custom __repr__
+            if len(obj) <= MAX_REPR_LENGTH:
+                return repr(obj), False
+            else:
+                truncated = obj[:MAX_REPR_LENGTH]
+                return repr(truncated) + "...", True
+        
+        if isinstance(obj, bytes):
+            if len(obj) <= MAX_REPR_LENGTH // 2:
+                return repr(obj), False
+            else:
+                truncated = obj[:MAX_REPR_LENGTH // 2]
+                return repr(truncated) + b"...".decode(), True
+        
+        # Special handling for Path objects (common in debugging)
+        from pathlib import Path
+        if isinstance(obj, Path):
+            import os
+            try:
+                path_str = os.fspath(obj)
+                if len(path_str) > MAX_REPR_LENGTH:
+                    return f"Path('{path_str[:MAX_REPR_LENGTH]}...')", True
+                return f"Path('{path_str}')", False
+            except Exception:
+                try:
+                    if hasattr(obj, 'parts') and obj.parts:
+                        path_str = '/'.join(obj.parts)
+                        return f"Path('{path_str[:MAX_REPR_LENGTH]}')", True
+                except Exception:
+                    pass
+                return f"<Path object at {hex(id(obj))}>", True
+        
+        # For collections, show type and length only (don't iterate or call __repr__)
+        if isinstance(obj, (list, tuple)):
+            try:
+                length = len(obj)
+                container_type = "list" if isinstance(obj, list) else "tuple"
+                if length == 0:
+                    return "[]" if isinstance(obj, list) else "()", False
+                return f"<{container_type} with {length} items>", False
+            except Exception:
+                return f"<{obj_type_name} at {hex(id(obj))}>", True
+        
+        if isinstance(obj, dict):
+            try:
+                length = len(obj)
+                if length == 0:
+                    return "{}", False
+                return f"<dict with {length} items>", False
+            except Exception:
+                return f"<dict at {hex(id(obj))}>", True
+        
+        if isinstance(obj, set):
+            try:
+                length = len(obj)
+                if length == 0:
+                    return "set()", False
+                return f"<set with {length} items>", False
+            except Exception:
+                return f"<set at {hex(id(obj))}>", True
+        
+        # For modules, show module name and file (safe, no imports)
+        if obj_type_name == 'module':
+            try:
+                mod_name = getattr(obj, '__name__', '<unknown>')
+                mod_file = getattr(obj, '__file__', None)
+                if mod_file:
+                    return f"<module '{mod_name}' from '{mod_file}'>", False
+                return f"<module '{mod_name}'>", False
+            except Exception:
+                return f"<module at {hex(id(obj))}>", True
+        
+        # For classes, show the class name
+        if obj_type_name == 'type':
+            try:
+                class_name = obj.__name__
+                class_module = getattr(obj, '__module__', None)
+                if class_module and class_module != 'builtins':
+                    return f"<class '{class_module}.{class_name}'>", False
+                return f"<class '{class_name}'>", False
+            except Exception:
+                return f"<class at {hex(id(obj))}>", True
+        
+        # For functions and methods
+        if obj_type_name in ('function', 'method', 'builtin_function_or_method'):
+            try:
+                func_name = getattr(obj, '__name__', '<lambda>')
+                func_module = getattr(obj, '__module__', None)
+                if func_module:
+                    return f"<{obj_type_name} {func_module}.{func_name}>", False
+                return f"<{obj_type_name} {func_name}>", False
+            except Exception:
+                return f"<{obj_type_name} at {hex(id(obj))}>", True
+        
+        # For all other objects, use type name and id only
+        # DO NOT call repr() or any __repr__ method as it might trigger imports
+        try:
+            obj_module = getattr(obj_type, '__module__', None)
+            if obj_module and obj_module != 'builtins':
+                return f"<{obj_module}.{obj_type_name} object at {hex(id(obj))}>", False
+            return f"<{obj_type_name} object at {hex(id(obj))}>", False
+        except Exception:
+            return f"<object at {hex(id(obj))}>", True
+            
+    except Exception as e:
+        # Absolute fallback - should never happen
+        try:
+            return f"<repr failed: {type(e).__name__}>", True
+        except:
+            return "<repr failed>", True
 
 
 # Logging configuration
@@ -303,4 +442,50 @@ def format_traceback(exc_type, exc_value, exc_tb, max_frames: int = 10, max_leng
         return full_traceback[:max_length] + "\n... (truncated)"
 
     return full_traceback
+
+
+def find_python_interpreter(workspace_root: Path | str) -> str | None:
+    """
+    Find the Python interpreter for the target workspace.
+    
+    Searches for virtual environments in common locations and returns
+    the path to the Python executable if found.
+    
+    Args:
+        workspace_root: Root directory of the workspace (Path or str)
+    
+    Returns:
+        Absolute path to Python interpreter, or None if no venv found
+    
+    Priority order:
+        1. .venv/bin/python (or .venv/Scripts/python.exe on Windows)
+        2. venv/bin/python
+        3. .env/bin/python
+    """
+    import sys
+    import platform
+    
+    # Convert to Path if string
+    workspace_root = Path(workspace_root) if isinstance(workspace_root, str) else workspace_root
+    
+    is_windows = platform.system() == "Windows"
+    python_name = "python.exe" if is_windows else "python"
+    bin_dir = "Scripts" if is_windows else "bin"
+    
+    # Common virtual environment locations
+    venv_paths = [
+        workspace_root / ".venv",
+        workspace_root / "venv", 
+        workspace_root / ".env",
+    ]
+    
+    for venv_path in venv_paths:
+        if venv_path.exists() and venv_path.is_dir():
+            python_exe = venv_path / bin_dir / python_name
+            if python_exe.exists():
+                return str(python_exe)
+    
+    # No virtual environment found
+    return None
+
 
