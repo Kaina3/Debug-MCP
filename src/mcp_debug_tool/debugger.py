@@ -17,6 +17,7 @@ class DebugController(bdb.Bdb):
     Custom debugger based on bdb.
 
     Manages breakpoints and captures local variables when hit.
+    Supports true step execution by pausing and waiting for commands.
     """
 
     def __init__(self):
@@ -30,15 +31,57 @@ class DebugController(bdb.Bdb):
         self.globals_dict: dict[str, Any] = {}  # Persistent globals for continue
         self.script_code = None  # Compiled code for continue
         self.script_path: Path | None = None  # Script path for reference
-        self.in_continue = False  # Flag to distinguish continue vs new run
+    
+    def _should_skip_frame(self, filename: str) -> bool:
+        """Check if we should skip tracing this frame."""
+        # Skip frozen/internal modules
+        if filename.startswith("<frozen ") or filename.startswith("<string"):
+            return True
+        # Skip standard library modules (but NOT site-packages)
+        import sys
+        import sysconfig
+        stdlib_path = sysconfig.get_path("stdlib")
+        if stdlib_path and filename.startswith(stdlib_path):
+            # Don't skip site-packages - users may want to debug installed libraries
+            if "site-packages" not in filename:
+                return True
+        return False
+    
+    def _reset_breakpoint_state(self):
+        """
+        Reset only breakpoint-related state for next breakpoint.
+        
+        This keeps the execution context (globals, code) intact while
+        preparing for the next breakpoint hit.
+        """
+        self.breakpoint_hit = False
+        self.current_frame = None
+        self.current_locals = {}
+        self.execution_error = None
+        # Ensure no stale breakpoints remain
+        try:
+            self.clear_all_breaks()
+        except Exception:
+            pass
+        # Keep: globals_dict, script_code, script_path, target_breakpoint
 
     def user_line(self, frame):
         """Called when debugger stops at a line."""
         if not self.target_breakpoint:
             return
 
+        # Skip internal/standard library modules
+        filename = frame.f_code.co_filename
+        if self._should_skip_frame(filename):
+            return
+        
         # Normalize paths for comparison
-        frame_file = Path(frame.f_code.co_filename).resolve()
+        try:
+            frame_file = Path(filename).resolve()
+        except (ValueError, OSError):
+            # Skip if path is invalid
+            return
+            
         target_file = Path(self.target_breakpoint[0]).resolve()
         target_line = self.target_breakpoint[1]
 
@@ -46,7 +89,8 @@ class DebugController(bdb.Bdb):
             self.breakpoint_hit = True
             self.current_frame = frame
             self.current_locals = self._capture_locals(frame)
-            self.set_continue()  # Stop debugging after hit
+            # Stop execution immediately by quitting debugger
+            raise bdb.BdbQuit
 
     def user_return(self, frame, return_value):
         """Called when a function returns."""
@@ -54,14 +98,7 @@ class DebugController(bdb.Bdb):
 
     def user_exception(self, frame, exc_info):
         """Called when an exception occurs."""
-        exc_type, exc_value, exc_tb = exc_info
-        traceback_str = format_traceback(exc_type, exc_value, exc_tb, max_frames=10, max_length=2048)
-        self.execution_error = ExecutionError(
-            type=exc_type.__name__,
-            message=str(exc_value),
-            traceback=traceback_str,
-        )
-        self.set_continue()
+        pass
 
     def _capture_locals(self, frame) -> dict[str, Any]:
         """
@@ -108,27 +145,14 @@ class DebugController(bdb.Bdb):
 
         return locals_dict
 
-    def _format_traceback(self, tb, max_frames: int = 10) -> str:
-        """
-        Format traceback with frame limit.
-
-        Args:
-            tb: Traceback object
-            max_frames: Maximum number of frames to include
-
-        Returns:
-            Formatted traceback string
-        """
-        import traceback
-
-        lines = traceback.format_tb(tb, limit=max_frames)
-        return "".join(lines)
-
     def run_to_breakpoint(
         self, script_path: Path, file: str, line: int
     ) -> BreakpointResponse:
         """
         Run script to a specific breakpoint.
+        
+        This starts a new execution or can be called on already-running script.
+        For true step execution, use continue_execution() after first breakpoint.
 
         Args:
             script_path: Path to Python script to execute
@@ -139,16 +163,13 @@ class DebugController(bdb.Bdb):
             Response with breakpoint hit status and locals
         """
         # Reset state for new breakpoint
-        self.breakpoint_hit = False
-        self.current_frame = None
-        self.current_locals = {}
+        self._reset_breakpoint_state()
         self.execution_completed = False
-        self.execution_error = None
 
         # Set target breakpoint
         self.target_breakpoint = (str(file), line)
 
-        # Only read and compile if this is the first run (globals empty)
+        # Only load and compile if this is the first run
         if not self.globals_dict:
             # Load script for the first time
             try:
@@ -178,80 +199,114 @@ class DebugController(bdb.Bdb):
 
         # Run the script under debugger
         try:
+            self.reset()
+            self.clear_all_breaks()
+            self.set_break(str(file), line)
+
             self.run(self.script_code, self.globals_dict)
 
             if not self.breakpoint_hit:
                 self.execution_completed = True
 
+        except bdb.BdbQuit:
+            # Expected when breakpoint is hit and we stop execution
+            pass
         except Exception as e:
             import sys
-            traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=10, max_length=2048)
+            traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=50, max_length=4096)
             self.execution_error = ExecutionError(
                 type=type(e).__name__,
                 message=str(e),
                 traceback=traceback_str,
             )
+        finally:
+            try:
+                self.clear_all_breaks()
+            except Exception:
+                pass
 
         # Build response
         return self._build_breakpoint_response()
 
-    def continue_execution(self, file: str, line: int) -> ContinueResponse:
+    def continue_execution(self, file: str, line: int) -> tuple[ContinueResponse, 'DebugController']:
         """
         Continue execution to next breakpoint within the same session.
+        
+        NOTE: This uses a REPLAY approach - creates a new debugger instance
+        and re-executes from the beginning, but preserves global state.
+        This is safer than trying to reuse bdb state which can corrupt sys.modules.
+        
+        IMPORTANT: Returns a tuple of (response, new_debugger_instance).
+        The caller MUST replace the old debugger with the new one.
 
         Args:
             file: File path for next breakpoint (absolute)
             line: Line number for next breakpoint (1-based)
 
         Returns:
-            Response with hit status and locals at next breakpoint
+            Tuple of (response, new_debugger_instance)
         """
         if not self.globals_dict:
-            return ContinueResponse(
-                hit=False,
-                completed=True,
-                error=ExecutionError(
-                    type="SessionError",
-                    message="No active execution context. Run to breakpoint first.",
+            return (
+                ContinueResponse(
+                    hit=False,
+                    completed=True,
+                    error=ExecutionError(
+                        type="SessionError",
+                        message="No active execution context. Run to breakpoint first.",
+                    ),
                 ),
+                self  # Return self if no execution context
             )
 
-        # Reset hit flag and locals but keep globals
-        self.breakpoint_hit = False
-        self.current_frame = None
-        self.current_locals = {}
-        self.execution_error = None
-
-        # Set new target breakpoint
-        self.target_breakpoint = (str(file), line)
-
-        # Continue execution with stored code and globals
+        # Create a new debugger instance to avoid bdb state corruption
+        new_debugger = DebugController()
+        
+        # Transfer state from current debugger
+        new_debugger.globals_dict = self.globals_dict.copy()  # Copy globals
+        new_debugger.script_code = self.script_code
+        new_debugger.script_path = self.script_path
+        new_debugger.target_breakpoint = (str(file), line)
+        
+        # Run the new debugger
         try:
-            # Reset debugger state to continue from where we left off
-            self.reset()
-            self.run(self.script_code, self.globals_dict)
+            new_debugger.reset()
+            new_debugger.clear_all_breaks()
+            new_debugger.set_break(str(file), line)
 
-            if not self.breakpoint_hit:
-                self.execution_completed = True
+            new_debugger.run(new_debugger.script_code, new_debugger.globals_dict)
 
+            if not new_debugger.breakpoint_hit:
+                new_debugger.execution_completed = True
+
+        except bdb.BdbQuit:
+            pass
         except Exception as e:
             import sys
             traceback_str = format_traceback(type(e), e, sys.exc_info()[2], max_frames=10, max_length=2048)
-            self.execution_error = ExecutionError(
+            new_debugger.execution_error = ExecutionError(
                 type=type(e).__name__,
                 message=str(e),
                 traceback=traceback_str,
             )
+        finally:
+            try:
+                new_debugger.clear_all_breaks()
+            except Exception:
+                pass
 
-        # Build response
-        return self._build_continue_response()
+        # Build response from new debugger
+        response = new_debugger._build_continue_response()
+        
+        # Return both response and new debugger instance
+        return (response, new_debugger)
 
     def _build_breakpoint_response(self) -> BreakpointResponse:
         """Build breakpoint response from current state."""
         frame_info = None
         if self.current_frame:
             frame_info = FrameInfo(
-                file=self.current_frame.f_code.co_filename,
+                file=str(self.current_frame.f_code.co_filename),
                 line=self.current_frame.f_lineno,
             )
 
@@ -268,7 +323,7 @@ class DebugController(bdb.Bdb):
         frame_info = None
         if self.current_frame:
             frame_info = FrameInfo(
-                file=self.current_frame.f_code.co_filename,
+                file=str(self.current_frame.f_code.co_filename),
                 line=self.current_frame.f_lineno,
             )
 

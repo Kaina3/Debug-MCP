@@ -25,6 +25,7 @@ class StartSessionRequest(BaseModel):
     args: list[str] | None = Field(default=None, description="Command-line arguments")
     env: dict[str, str] | None = Field(default=None, description="Environment variables")
     pythonPath: str | None = Field(default=None, description="Override Python interpreter path")
+    useDap: bool | None = Field(default=False, description="Use DAP (debugpy) instead of bdb (experimental)")
 
     @field_validator('args')
     @classmethod
@@ -70,6 +71,11 @@ class ContinueRequest(BaseModel):
     """Request to continue to next breakpoint."""
     file: str = Field(..., description="Project-relative path to file")
     line: int = Field(..., ge=1, description="1-based line number")
+
+
+class StepRequest(BaseModel):
+    """Request for step operation (no parameters needed - uses current thread state)."""
+    pass
 
 
 class FrameInfo(BaseModel):

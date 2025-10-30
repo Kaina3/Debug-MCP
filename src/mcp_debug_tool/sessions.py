@@ -6,9 +6,12 @@ Handles session lifecycle: creation, state tracking, and cleanup.
 
 import asyncio
 import contextlib
+import json
+import os
+import subprocess
+import sys
 import uuid
 from datetime import datetime
-from multiprocessing import Pipe, Process
 from pathlib import Path
 
 from .runner import runner_entry_point
@@ -48,8 +51,8 @@ class DebugSession:
         self.updated_at = datetime.now()
         self.last_breakpoint: BreakpointTarget | None = None
         self.timings = SessionTimings()
-        self.process: Process | None = None
-        self.conn = None  # IPC connection
+        self.process: subprocess.Popen | None = None
+        self.reader_task = None  # Background task for reading subprocess output
 
     def update_status(self, status: SessionStatus) -> None:
         """Update session status and timestamp."""
@@ -178,21 +181,24 @@ class SessionManager:
         session = self.get_session(session_id)
 
         # Clean up subprocess if running
-        if session.process and session.process.is_alive():
+        if session.process and session.process.poll() is None:
             # Try graceful termination first
-            if session.conn:
+            try:
+                terminate_cmd = json.dumps({"command": "terminate"}) + '\n'
+                session.process.stdin.write(terminate_cmd)
+                session.process.stdin.flush()
+                session.process.wait(timeout=5)
+            except Exception:
+                pass
+
+            # Force terminate if still running
+            if session.process.poll() is None:
+                session.process.terminate()
                 try:
-                    session.conn.send({"command": "terminate"})
-                    session.conn.close()
-                except Exception:
-                    pass
-
-            session.process.terminate()
-            session.process.join(timeout=5)
-
-            if session.process.is_alive():
-                session.process.kill()
-                session.process.join()
+                    session.process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    session.process.kill()
+                    session.process.wait()
 
         # Update status
         session.update_status(SessionStatus.COMPLETED)
@@ -226,15 +232,39 @@ class SessionManager:
         validate_file_and_line(breakpoint_path, request.line)
 
         # Start subprocess if not already running
-        if not session.process or not session.process.is_alive():
-            parent_conn, child_conn = Pipe()
-            session.conn = parent_conn
-
-            process = Process(
-                target=runner_entry_point,
-                args=(child_conn, str(self.workspace_root)),
+        if not session.process:
+            # Determine Python interpreter to use
+            # Priority:
+            # 1. Explicitly set python_path in session
+            # 2. Fallback to current Python (relies on runner to add target site-packages)
+            if session.python_path:
+                python_executable = session.python_path
+            else:
+                python_executable = sys.executable
+            
+            # Path to runner script
+            runner_script = Path(__file__).parent / "runner_main.py"
+            
+            # Prepare environment with PYTHONPATH
+            env = os.environ.copy()
+            
+            # Add Debug-MCP's src directory to PYTHONPATH so runner can import mcp_debug_tool
+            debug_mcp_src = str(Path(__file__).parent.parent.resolve())
+            if 'PYTHONPATH' in env:
+                env['PYTHONPATH'] = f"{debug_mcp_src}{os.pathsep}{env['PYTHONPATH']}"
+            else:
+                env['PYTHONPATH'] = debug_mcp_src
+            
+            # Start subprocess with specified Python interpreter
+            process = subprocess.Popen(
+                [python_executable, str(runner_script), str(self.workspace_root)],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                bufsize=1,  # Line buffered
+                env=env,  # Use modified environment
             )
-            process.start()
             session.process = process
 
         # Update status
@@ -251,11 +281,34 @@ class SessionManager:
                     "args": session.args,
                     "env": session.env,
                 }
-                session.conn.send(command)
+                
+                # Send command as JSON line
+                command_json = json.dumps(command) + '\n'
+                session.process.stdin.write(command_json)
+                session.process.stdin.flush()
 
-                # Wait for response with timeout
-                if session.conn.poll(timeout=DEFAULT_TIMEOUT_SECONDS):
-                    response_data = session.conn.recv()
+                # Read response with timeout
+                import select
+                
+                # Wait for output with timeout
+                ready, _, _ = select.select([session.process.stdout], [], [], DEFAULT_TIMEOUT_SECONDS)
+                
+                if ready:
+                    response_line = session.process.stdout.readline()
+                    if not response_line:
+                        # Process terminated
+                        session.update_status(SessionStatus.ERROR)
+                        stderr_output = session.process.stderr.read()
+                        return BreakpointResponse(
+                            hit=False,
+                            completed=False,
+                            error=ExecutionError(
+                                type="ProcessError",
+                                message=f"Runner process terminated unexpectedly. stderr: {stderr_output[:500]}",
+                            ),
+                        )
+                    
+                    response_data = json.loads(response_line)
 
                     if response_data["status"] == "error":
                         session.update_status(SessionStatus.ERROR)
@@ -288,6 +341,8 @@ class SessionManager:
                 else:
                     # Timeout
                     session.update_status(SessionStatus.ERROR)
+                    debug_msg = f"DEBUG: timeout waiting for runner response. poll={session.process.poll() if session.process else 'N/A'}"
+                    print(debug_msg, file=sys.stderr)
                     return BreakpointResponse(
                         hit=False,
                         completed=False,
@@ -343,7 +398,7 @@ class SessionManager:
             )
 
         # Process must be running
-        if not session.process or not session.process.is_alive():
+        if not session.process or session.process.poll() is not None:
             return BreakpointResponse(
                 hit=False,
                 completed=False,
@@ -364,11 +419,32 @@ class SessionManager:
                     "file": str(breakpoint_path),
                     "line": request.line,
                 }
-                session.conn.send(command)
+                
+                # Send command as JSON line
+                command_json = json.dumps(command) + '\n'
+                session.process.stdin.write(command_json)
+                session.process.stdin.flush()
 
-                # Wait for response with timeout
-                if session.conn.poll(timeout=DEFAULT_TIMEOUT_SECONDS):
-                    response_data = session.conn.recv()
+                # Read response with timeout
+                import select
+                
+                ready, _, _ = select.select([session.process.stdout], [], [], DEFAULT_TIMEOUT_SECONDS)
+                
+                if ready:
+                    response_line = session.process.stdout.readline()
+                    if not response_line:
+                        session.update_status(SessionStatus.ERROR)
+                        stderr_output = session.process.stderr.read()
+                        return BreakpointResponse(
+                            hit=False,
+                            completed=False,
+                            error=ExecutionError(
+                                type="ProcessError",
+                                message=f"Runner process terminated. stderr: {stderr_output[:500]}",
+                            ),
+                        )
+                    
+                    response_data = json.loads(response_line)
 
                     if response_data["status"] == "error":
                         session.update_status(SessionStatus.ERROR)
@@ -420,6 +496,87 @@ class SessionManager:
                         message=str(e),
                     ),
                 )
+
+    def step_in(self, session_id: str) -> BreakpointResponse:
+        """
+        Step into the next function call (DAP only).
+        
+        Args:
+            session_id: Session ID
+            
+        Returns:
+            BreakpointResponse with new location and variables
+            
+        Raises:
+            KeyError: If session not found
+            ValueError: If session is not using DAP
+        """
+        session = self.get_session(session_id)
+        
+        # For now, return not implemented error
+        # This will be fully implemented when DAP is integrated with SessionManager
+        return BreakpointResponse(
+            hit=False,
+            completed=False,
+            error=ExecutionError(
+                type="NotImplementedError",
+                message="Step operations require DAP integration (set useDap=true when creating session)",
+            ),
+        )
+
+    def step_over(self, session_id: str) -> BreakpointResponse:
+        """
+        Step over the current line (DAP only).
+        
+        Args:
+            session_id: Session ID
+            
+        Returns:
+            BreakpointResponse with new location and variables
+            
+        Raises:
+            KeyError: If session not found
+            ValueError: If session is not using DAP
+        """
+        session = self.get_session(session_id)
+        
+        # For now, return not implemented error
+        # This will be fully implemented when DAP is integrated with SessionManager
+        return BreakpointResponse(
+            hit=False,
+            completed=False,
+            error=ExecutionError(
+                type="NotImplementedError",
+                message="Step operations require DAP integration (set useDap=true when creating session)",
+            ),
+        )
+
+    def step_out(self, session_id: str) -> BreakpointResponse:
+        """
+        Step out of the current function (DAP only).
+        
+        Args:
+            session_id: Session ID
+            
+        Returns:
+            BreakpointResponse with new location and variables
+            
+        Raises:
+            KeyError: If session not found
+            ValueError: If session is not using DAP
+        """
+        session = self.get_session(session_id)
+        
+        # For now, return not implemented error
+        # This will be fully implemented when DAP is integrated with SessionManager
+        return BreakpointResponse(
+            hit=False,
+            completed=False,
+            error=ExecutionError(
+                type="NotImplementedError",
+                message="Step operations require DAP integration (set useDap=true when creating session)",
+            ),
+        )
 
     def cleanup_all(self) -> None:
         """Clean up all active sessions."""
@@ -475,3 +632,27 @@ class SessionManager:
         Runs the synchronous continue_execution in a thread pool to avoid blocking.
         """
         return await asyncio.to_thread(self.continue_execution, session_id, request)
+
+    async def step_in_async(self, session_id: str) -> BreakpointResponse:
+        """
+        Async wrapper for step_in.
+        
+        Runs the synchronous step_in in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.step_in, session_id)
+
+    async def step_over_async(self, session_id: str) -> BreakpointResponse:
+        """
+        Async wrapper for step_over.
+        
+        Runs the synchronous step_over in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.step_over, session_id)
+
+    async def step_out_async(self, session_id: str) -> BreakpointResponse:
+        """
+        Async wrapper for step_out.
+        
+        Runs the synchronous step_out in a thread pool to avoid blocking.
+        """
+        return await asyncio.to_thread(self.step_out, session_id)
