@@ -6,6 +6,7 @@ Tests async request handling and concurrent session management.
 
 import asyncio
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -56,6 +57,7 @@ class TestConcurrentSessions:
         create_tasks = [
             sdk_server._handle_sessions_create({
                 "entry": f"script_{i % 3}.py",
+                "pythonPath": sys.executable,
             })
             for i in range(5)
         ]
@@ -92,6 +94,7 @@ class TestConcurrentSessions:
         create_tasks = [
             sdk_server._handle_sessions_create({
                 "entry": "script_0.py",
+                "pythonPath": sys.executable,
             })
             for _ in range(3)
         ]

@@ -18,7 +18,7 @@ English | [日本語](README.ja.md)
 - **Safe Execution**: Sandboxed subprocess execution with configurable limits
 - **Type Safety**: Pydantic v2 schemas for request/response validation
 - **Async Support**: Built on MCP SDK with full async/await support
-- **Comprehensive Testing**: 200+ tests covering unit, integration, and DAP scenarios
+- **Comprehensive Testing**: 254 tests (119 unit + 122 integration + 13 exploration) covering DAP workflows, session management, and edge cases
 - **Legacy Compatibility**: Optional bdb mode for backward compatibility
 
 ## Quick Start
@@ -247,7 +247,7 @@ However, **DAP is now the default** and recommended for all use cases. The bdb m
 - No true step execution (replay-based)
 - Complex PYTHONPATH management
 
-### File Organization (2025-10-30)
+### File Organization (2025-11-03)
 
 **Active Files (Production)**:
 - ✅ `server.py` - MCP SDK server
@@ -255,6 +255,7 @@ However, **DAP is now the default** and recommended for all use cases. The bdb m
 - ✅ `dap_wrapper.py` - DAP synchronous wrapper (PRIMARY)
 - ✅ `dap_client.py` - Low-level DAP protocol client (PRIMARY)
 - ✅ `schemas.py` - Pydantic models
+- ✅ `utils.py` - Variable repr helpers and path utilities
 
 **Legacy Files (Compatibility)**:
 - ⚠️ `debugger.py` - bdb-based engine (legacy, use `useDap=false`)
@@ -271,8 +272,14 @@ See [docs/development.md](docs/development.md) for detailed setup instructions.
 
 Quick commands:
 ```bash
-# Run all tests (134 tests)
+# Run all tests (254 tests: 119 unit + 122 integration + 13 exploration)
 uv run pytest
+
+# Run only unit tests
+uv run pytest tests/unit/
+
+# Run only integration tests
+uv run pytest tests/integration/
 
 # Run tests with coverage
 uv run pytest --cov=src/mcp_debug_tool --cov-report=html
@@ -374,12 +381,14 @@ See [docs/roadmap.md](docs/roadmap.md) for planned v2.1+ enhancements.
 
 ## License
 
-[Add your license here]
+MIT License - see [LICENSE](LICENSE) file for details
 
 ## Acknowledgments
 
 Built with:
-- [bdb/pdb](https://docs.python.org/3/library/bdb.html) - Python's standard debugger framework
+- [debugpy](https://github.com/microsoft/debugpy) - Microsoft's Python debugger (DAP implementation)
+- [MCP SDK](https://github.com/modelcontextprotocol/python-sdk) - Model Context Protocol Python SDK
+- [bdb/pdb](https://docs.python.org/3/library/bdb.html) - Python's standard debugger framework (legacy mode)
 - [Pydantic](https://docs.pydantic.dev/) - Data validation using Python type annotations
 - [Typer](https://typer.tiangolo.com/) - CLI framework built on Click
 - [Rich](https://rich.readthedocs.io/) - Beautiful terminal formatting

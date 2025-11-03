@@ -20,7 +20,7 @@ class TestPathObjectHandling:
         path = Path("/tmp/test.py")
         repr_str, truncated = safe_repr(path)
         
-        assert "PosixPath" in repr_str
+        assert "Path(" in repr_str
         assert "/tmp/test.py" in repr_str
         assert truncated is False
 
@@ -29,7 +29,7 @@ class TestPathObjectHandling:
         path = Path("src/test.py")
         repr_str, truncated = safe_repr(path)
         
-        assert "PosixPath" in repr_str
+        assert "Path(" in repr_str
         assert "src/test.py" in repr_str
         assert truncated is False
 
@@ -38,7 +38,7 @@ class TestPathObjectHandling:
         path = Path("/tmp/test.py")
         repr_str, truncated = safe_repr(path, depth=1, max_depth=2)
         
-        assert "PosixPath" in repr_str
+        assert "Path(" in repr_str
         assert truncated is False
 
     def test_debugger_captures_path_in_locals(self, tmp_path):
@@ -92,7 +92,7 @@ checkpoint = "here"
         response = controller.run_to_breakpoint(
             test_script,
             str(test_script),
-            7  # Line with "checkpoint = "
+            8  # Line with "checkpoint = " (after name assignment)
         )
         
         assert response.error is None
@@ -119,7 +119,7 @@ done = True
         response = controller.run_to_breakpoint(
             test_script,
             str(test_script),
-            5  # Line with "done = "
+            6  # Line with "done = " (after both assignments)
         )
         
         # Should not raise any serialization errors

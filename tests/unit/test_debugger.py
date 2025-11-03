@@ -147,7 +147,7 @@ breakpoint_here = True  # Line 3
 
             # Should be marked as truncated due to size
             var_info = response.locals["large_list"]
-            assert var_info["size"] == 1000
+            assert var_info["length"] == 1000
             assert var_info["isTruncated"] is True
 
         finally:

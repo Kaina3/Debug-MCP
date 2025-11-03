@@ -233,9 +233,9 @@ Copilot (LLM)
 | 項目     | 内容                                             |
 | ------ | ---------------------------------------------- |
 | ライセンス  | MIT                                            |
-| メンテナ   | Anderson Kaina                                 |
+| メンテナ   | Community                                      |
 | バックエンド | OpenAI GPT-5 (予定)                              |
-| レポジトリ  | `github.com/andersonkaina/mcp-debug-assistant` |
+| レポジトリ  | `github.com/your-org/Debug-MCP`                |
 
 ---
 
