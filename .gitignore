@@ -43,3 +43,10 @@ manual_test/
 # Temporary files
 *.tmp
 *.bak
+
+# MCP config (may contain sensitive paths)
+mcp-config.json
+mcp.json
+
+# Draft files
+*_draft.md

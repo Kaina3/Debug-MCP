@@ -113,7 +113,7 @@ Create or edit `mcp.json` in that directory:
       "args": [
         "run",
         "--directory",
-        "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
+        "/absolute/path/to/Debug-MCP",
         "python",
         "-m",
         "mcp_debug_tool.server",
@@ -131,13 +131,13 @@ Create or edit `mcp.json` in that directory:
 **Note:** 
 - Use `--directory` to specify where the Debug-MCP project is installed
 - Use `${workspaceFolder}` for the workspace being debugged (the current project)
-- Change `/Users/andersonkaina/Desktop/self/programings/Debug-MCP` to your actual Debug-MCP installation path
+- Change `/absolute/path/to/Debug-MCP` to your actual Debug-MCP installation path
 
 **Alternative using installed package:**
 If you installed Debug-MCP globally:
 ```bash
 # Install globally
-cd /Users/andersonkaina/Desktop/self/programings/Debug-MCP
+cd /absolute/path/to/Debug-MCP
 uv pip install -e .
 ```
 
@@ -546,7 +546,7 @@ Or use the system Python directly:
 
 2. Test by starting the server manually:
    ```bash
-   cd /Users/andersonkaina/Desktop/self/programings/Debug-MCP
+   cd /absolute/path/to/Debug-MCP
    uv run python -m mcp_debug_tool.server --workspace .
    ```
 
@@ -596,7 +596,7 @@ Use absolute paths instead of relative paths:
 ```json
 {
   "sessionId": "session-123",
-  "file": "/Users/andersonkaina/Desktop/self/programings/Debug-MCP/src/main.py",
+  "file": "/absolute/path/to/Debug-MCP/src/main.py",
   "line": 42
 }
 ```
@@ -627,7 +627,7 @@ Set up the MCP server globally so it's available in all workspaces:
          "args": [
            "run",
            "--directory",
-           "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
+           "/absolute/path/to/Debug-MCP",
            "python",
            "-m",
            "mcp_debug_tool.server",
@@ -661,7 +661,7 @@ Create a `.vscode/mcp.json` in each project where you want to use the debugger:
       "args": [
         "run",
         "--directory",
-        "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
+        "/absolute/path/to/Debug-MCP",
         "python",
         "-m",
         "mcp_debug_tool.server",
@@ -682,7 +682,7 @@ For the cleanest setup, install Debug-MCP as a system-wide Python package:
 
 ```bash
 # In the Debug-MCP directory
-cd /Users/andersonkaina/Desktop/self/programings/Debug-MCP
+cd /absolute/path/to/Debug-MCP
 pip install -e .
 # or
 uv pip install -e .

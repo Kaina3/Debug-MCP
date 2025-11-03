@@ -79,7 +79,7 @@ mcp-debug-server = "mcp_debug_tool.server:main"  # MCPサーバー用（新規�
 ### 1. パッケージの再インストール
 
 ```bash
-cd /Users/andersonkaina/Desktop/self/programings/Debug-MCP
+cd /path/to/Debug-MCP
 uv pip install -e ".[dev,cli]"
 ```
 
@@ -109,7 +109,7 @@ mkdir -p ~/Library/Application\ Support/Code/User/globalStorage/github.copilot-c
       "args": [
         "run",
         "--directory",
-        "/Users/andersonkaina/Desktop/self/programings/Debug-MCP",
+        "/absolute/path/to/Debug-MCP",
         "mcp-debug-server",
         "--workspace",
         "${workspaceFolder}"

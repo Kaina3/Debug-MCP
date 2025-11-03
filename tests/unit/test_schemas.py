@@ -26,7 +26,7 @@ class TestStartSessionRequest:
         assert request.entry == "test.py"
         assert request.args is None
         assert request.env is None
-        assert request.pythonPath is None
+        assert request.pythonPath == sys.executable
 
     def test_valid_full_request(self):
         """Test valid full session request."""
