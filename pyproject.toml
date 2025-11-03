@@ -19,16 +19,17 @@ classifiers = [
     "Topic :: Software Development :: Debuggers",
 ]
 
-[project.urls]
-Homepage = "https://github.com/your-org/Debug-MCP"
-Repository = "https://github.com/your-org/Debug-MCP"
-Issues = "https://github.com/your-org/Debug-MCP/issues"
-Documentation = "https://github.com/your-org/Debug-MCP#readme"
 dependencies = [
     "pydantic>=2.0.0",
     "mcp>=0.1.0",
     "debugpy>=1.8.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/your-org/Debug-MCP"
+Repository = "https://github.com/your-org/Debug-MCP"
+Issues = "https://github.com/your-org/Debug-MCP/issues"
+Documentation = "https://github.com/your-org/Debug-MCP#readme"
 
 [project.optional-dependencies]
 dev = [
