@@ -18,20 +18,19 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import Any
 
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import Tool, TextContent
+from mcp.types import TextContent, Tool
+
+from .schemas import (
+    BreakpointRequest,
+    ContinueRequest,
+    StartSessionRequest,
+)
 
 # Internal imports
 from .sessions import SessionManager
-from .schemas import (
-    StartSessionRequest,
-    BreakpointRequest,
-    ContinueRequest,
-    ExecutionError,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +52,7 @@ class MCPServerV2:
 
     def _setup_handlers(self):
         """Register all tool handlers with the SDK server"""
-        
+
         @self.server.list_tools()
         async def list_tools() -> list[Tool]:
             """List all available debugging tools"""
@@ -259,7 +258,7 @@ class MCPServerV2:
         try:
             request = StartSessionRequest(**arguments)
             response = await self.session_manager.create_session_async(request)
-            
+
             return [
                 TextContent(
                     type="text",
@@ -326,19 +325,19 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             request = BreakpointRequest(
                 file=arguments["file"],
                 line=arguments["line"],
             )
-            
+
             response = await self.session_manager.run_to_breakpoint_async(
                 session_id, request
             )
-            
+
             # Convert response to dict
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -391,24 +390,24 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             request = ContinueRequest(
                 file=arguments["file"],
                 line=arguments["line"],
             )
-            
+
             # Convert to BreakpointRequest (they have same structure)
             bp_request = BreakpointRequest(
                 file=request.file,
                 line=request.line,
             )
-            
+
             response = await self.session_manager.continue_execution_async(
                 session_id, bp_request
             )
-            
+
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -461,10 +460,10 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             state = await self.session_manager.get_state_async(session_id)
             result = state.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -517,10 +516,10 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             response = await self.session_manager.end_session_async(session_id)
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -573,10 +572,10 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             response = await self.session_manager.step_in_async(session_id)
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -629,10 +628,10 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             response = await self.session_manager.step_over_async(session_id)
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -685,10 +684,10 @@ class MCPServerV2:
                         }),
                     )
                 ]
-            
+
             response = await self.session_manager.step_out_async(session_id)
             result = response.model_dump()
-            
+
             return [
                 TextContent(
                     type="text",
@@ -734,7 +733,7 @@ class MCPServerV2:
 def parse_args():
     """Parse command-line arguments"""
     import argparse
-    
+
     parser = argparse.ArgumentParser(
         description="MCP Debug Tool - Python debugging via Model Context Protocol"
     )
@@ -750,24 +749,24 @@ def parse_args():
         default="INFO",
         help="Logging level (default: INFO)",
     )
-    
+
     return parser.parse_args()
 
 
 async def async_main():
     """Async entry point for the SDK-based server"""
     args = parse_args()
-    
+
     # Configure logging
     logging.basicConfig(
         level=getattr(logging, args.log_level),
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
         stream=sys.stderr,  # Log to stderr to keep stdout clean for MCP protocol
     )
-    
-    logger.info(f"Starting MCP Debug Server v2 (SDK-based)")
+
+    logger.info("Starting MCP Debug Server v2 (SDK-based)")
     logger.info(f"Workspace: {args.workspace}")
-    
+
     server = MCPServerV2(workspace_root=args.workspace)
     await server.run()
 

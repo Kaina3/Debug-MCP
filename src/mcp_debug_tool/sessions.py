@@ -37,12 +37,14 @@ class DebugSession:
         session_id: str,
         entry: Path,
         python_path: str,
+        workspace_root: Path,
         args: list[str] | None = None,
         env: dict[str, str] | None = None,
         use_dap: bool = True,
     ):
         self.id = session_id
         self.entry = entry
+        self.workspace_root = workspace_root
         self.args = args or []
         self.env = env or {}
         self.python_path = python_path
@@ -52,11 +54,11 @@ class DebugSession:
         self.updated_at = datetime.now()
         self.last_breakpoint: BreakpointTarget | None = None
         self.timings = SessionTimings()
-        
+
         # bdb mode (legacy)
         self.process: subprocess.Popen | None = None
         self.reader_task = None  # Background task for reading subprocess output
-        
+
         # DAP mode (default)
         self.dap_wrapper = None  # Will be set if use_dap=True
 
@@ -120,6 +122,10 @@ class SessionManager:
         if entry_path.suffix != ".py":
             raise ValueError(f"Entry must be a Python file (.py): {request.entry}")
 
+        # Determine workspace root for this session
+        # If entry is absolute path, find the workspace root from the entry path
+        session_workspace = self._find_workspace_root(entry_path)
+
         # Validate Python path (required)
         python_path = Path(request.pythonPath)
         if not python_path.exists():
@@ -132,11 +138,12 @@ class SessionManager:
 
         # Create session with DAP enabled by default
         use_dap = request.useDap if request.useDap is not None else True
-        
+
         session = DebugSession(
             session_id=session_id,
             entry=entry_path,
             python_path=request.pythonPath,
+            workspace_root=session_workspace,
             args=request.args or [],
             env=request.env or {},
             use_dap=use_dap,
@@ -145,6 +152,39 @@ class SessionManager:
         self.sessions[session_id] = session
 
         return StartSessionResponse(sessionId=session_id)
+
+    def _find_workspace_root(self, entry_path: Path) -> Path:
+        """
+        Find the workspace root for a given entry path.
+        
+        Searches upwards from the entry path for common project markers:
+        - .git directory
+        - pyproject.toml
+        - setup.py
+        - requirements.txt
+        
+        Args:
+            entry_path: Absolute path to the entry script
+        
+        Returns:
+            Workspace root path (defaults to entry's parent if no markers found)
+        """
+        current = entry_path.parent
+        markers = ['.git', 'pyproject.toml', 'setup.py', 'requirements.txt', '.venv', 'venv']
+
+        # Search up to 10 levels
+        for _ in range(10):
+            for marker in markers:
+                if (current / marker).exists():
+                    return current
+
+            parent = current.parent
+            if parent == current:  # Reached root
+                break
+            current = parent
+
+        # Default to entry file's directory
+        return entry_path.parent
 
     def get_session(self, session_id: str) -> DebugSession:
         """
@@ -243,26 +283,26 @@ class SessionManager:
         """
         session = self.get_session(session_id)
 
-        # Validate breakpoint location
-        breakpoint_path = resolve_workspace_path(self.workspace_root, request.file)
+        # Validate breakpoint location using session's workspace root
+        breakpoint_path = resolve_workspace_path(session.workspace_root, request.file)
         validate_file_and_line(breakpoint_path, request.line)
-        
+
         # Use default timeout if not specified
         if timeout is None:
             timeout = DEFAULT_TIMEOUT_SECONDS
-        
+
         # Use DAP if enabled (default)
         if session.use_dap:
             return self._run_to_breakpoint_dap(session, breakpoint_path, request.line, timeout)
         else:
             return self._run_to_breakpoint_bdb(session, breakpoint_path, request.line, timeout)
-    
+
     def _run_to_breakpoint_dap(
         self, session: DebugSession, breakpoint_path: Path, line: int, timeout: float
     ) -> BreakpointResponse:
         """Run to breakpoint using DAP (debugpy)."""
         from .dap_wrapper import DAPSyncWrapper
-        
+
         # Initialize DAP wrapper if not already done
         if not session.dap_wrapper:
             try:
@@ -274,7 +314,7 @@ class SessionManager:
                     script_path=session.entry,
                     args=session.args,
                     env=session.env,
-                    cwd=self.workspace_root,
+                    cwd=session.workspace_root,
                 )
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
@@ -286,10 +326,10 @@ class SessionManager:
                         message=f"Failed to initialize DAP: {e}",
                     ),
                 )
-        
+
         # Run to breakpoint
         session.update_status(SessionStatus.RUNNING)
-        
+
         with Timer() as timer:
             try:
                 response = session.dap_wrapper.run_to_breakpoint(
@@ -297,7 +337,7 @@ class SessionManager:
                     line,
                     timeout=timeout,
                 )
-                
+
                 # Update session state
                 if response.hit:
                     session.update_breakpoint(str(breakpoint_path), line)
@@ -306,10 +346,10 @@ class SessionManager:
                     session.update_status(SessionStatus.COMPLETED)
                 elif response.error:
                     session.update_status(SessionStatus.ERROR)
-                
+
                 session.update_timings(timer.elapsed_ms)
                 return response
-                
+
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
                 return BreakpointResponse(
@@ -320,7 +360,7 @@ class SessionManager:
                         message=str(e),
                     ),
                 )
-    
+
     def _run_to_breakpoint_bdb(
         self, session: DebugSession, breakpoint_path: Path, line: int, timeout: float
     ) -> BreakpointResponse:
@@ -329,23 +369,24 @@ class SessionManager:
         if not session.process:
             # Use the specified Python interpreter (required field)
             python_executable = session.python_path
-            
+
             # Path to runner script
             runner_script = Path(__file__).parent / "runner_main.py"
-            
+
             # Prepare environment with PYTHONPATH
             env = os.environ.copy()
-            
+
             # Add Debug-MCP's src directory to PYTHONPATH so runner can import mcp_debug_tool
             debug_mcp_src = str(Path(__file__).parent.parent.resolve())
             if 'PYTHONPATH' in env:
                 env['PYTHONPATH'] = f"{debug_mcp_src}{os.pathsep}{env['PYTHONPATH']}"
             else:
                 env['PYTHONPATH'] = debug_mcp_src
-            
+
             # Start subprocess with specified Python interpreter
+            # Use session's workspace root instead of manager's workspace root
             process = subprocess.Popen(
-                [python_executable, str(runner_script), str(self.workspace_root)],
+                [python_executable, str(runner_script), str(session.workspace_root)],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -369,7 +410,7 @@ class SessionManager:
                     "args": session.args,
                     "env": session.env,
                 }
-                
+
                 # Send command as JSON line
                 command_json = json.dumps(command) + '\n'
                 session.process.stdin.write(command_json)
@@ -377,10 +418,10 @@ class SessionManager:
 
                 # Read response with timeout
                 import select
-                
+
                 # Wait for output with timeout
                 ready, _, _ = select.select([session.process.stdout], [], [], timeout)
-                
+
                 if ready:
                     response_line = session.process.stdout.readline()
                     if not response_line:
@@ -395,7 +436,7 @@ class SessionManager:
                                 message=f"Runner process terminated unexpectedly. stderr: {stderr_output[:500]}",
                             ),
                         )
-                    
+
                     response_data = json.loads(response_line)
 
                     if response_data["status"] == "error":
@@ -470,8 +511,8 @@ class SessionManager:
         """
         session = self.get_session(session_id)
 
-        # Validate breakpoint location
-        breakpoint_path = resolve_workspace_path(self.workspace_root, request.file)
+        # Validate breakpoint location using session's workspace root
+        breakpoint_path = resolve_workspace_path(session.workspace_root, request.file)
         validate_file_and_line(breakpoint_path, request.line)
 
         # Session must be paused (from previous breakpoint)
@@ -490,7 +531,7 @@ class SessionManager:
             return self._continue_execution_dap(session, breakpoint_path, request.line)
         else:
             return self._continue_execution_bdb(session, breakpoint_path, request.line)
-    
+
     def _continue_execution_dap(
         self, session: DebugSession, breakpoint_path: Path, line: int
     ) -> BreakpointResponse:
@@ -504,9 +545,9 @@ class SessionManager:
                     message="DAP session not initialized",
                 ),
             )
-        
+
         session.update_status(SessionStatus.RUNNING)
-        
+
         with Timer() as timer:
             try:
                 # For DAP, continue to next breakpoint uses run_to_breakpoint
@@ -516,7 +557,7 @@ class SessionManager:
                     line,
                     timeout=DEFAULT_TIMEOUT_SECONDS,
                 )
-                
+
                 # Update session state
                 if response.hit:
                     session.update_breakpoint(str(breakpoint_path), line)
@@ -525,10 +566,10 @@ class SessionManager:
                     session.update_status(SessionStatus.COMPLETED)
                 elif response.error:
                     session.update_status(SessionStatus.ERROR)
-                
+
                 session.update_timings(timer.elapsed_ms)
                 return response
-                
+
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
                 return BreakpointResponse(
@@ -539,7 +580,7 @@ class SessionManager:
                         message=str(e),
                     ),
                 )
-    
+
     def _continue_execution_bdb(
         self, session: DebugSession, breakpoint_path: Path, line: int
     ) -> BreakpointResponse:
@@ -569,7 +610,7 @@ class SessionManager:
                     "file": str(breakpoint_path),
                     "line": line,
                 }
-                
+
                 # Send command as JSON line
                 command_json = json.dumps(command) + '\n'
                 session.process.stdin.write(command_json)
@@ -577,9 +618,9 @@ class SessionManager:
 
                 # Read response with timeout
                 import select
-                
+
                 ready, _, _ = select.select([session.process.stdout], [], [], DEFAULT_TIMEOUT_SECONDS)
-                
+
                 if ready:
                     response_line = session.process.stdout.readline()
                     if not response_line:
@@ -593,7 +634,7 @@ class SessionManager:
                                 message=f"Runner process terminated. stderr: {stderr_output[:500]}",
                             ),
                         )
-                    
+
                     response_data = json.loads(response_line)
 
                     if response_data["status"] == "error":
@@ -662,7 +703,7 @@ class SessionManager:
             ValueError: If session is not using DAP
         """
         session = self.get_session(session_id)
-        
+
         if not session.use_dap:
             return BreakpointResponse(
                 hit=False,
@@ -672,7 +713,7 @@ class SessionManager:
                     message="Step operations require DAP integration (set useDap=true when creating session)",
                 ),
             )
-        
+
         if not session.dap_wrapper:
             return BreakpointResponse(
                 hit=False,
@@ -682,7 +723,7 @@ class SessionManager:
                     message="DAP session not initialized",
                 ),
             )
-        
+
         if session.status != SessionStatus.PAUSED:
             return BreakpointResponse(
                 hit=False,
@@ -692,13 +733,13 @@ class SessionManager:
                     message=f"Cannot step from state: {session.status}. Must be PAUSED.",
                 ),
             )
-        
+
         session.update_status(SessionStatus.RUNNING)
-        
+
         with Timer() as timer:
             try:
                 response = session.dap_wrapper.step_in(timeout=DEFAULT_TIMEOUT_SECONDS)
-                
+
                 # Update session state
                 if response.hit:
                     session.update_status(SessionStatus.PAUSED)
@@ -708,10 +749,10 @@ class SessionManager:
                     session.update_status(SessionStatus.COMPLETED)
                 elif response.error:
                     session.update_status(SessionStatus.ERROR)
-                
+
                 session.update_timings(timer.elapsed_ms)
                 return response
-                
+
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
                 return BreakpointResponse(
@@ -738,7 +779,7 @@ class SessionManager:
             ValueError: If session is not using DAP
         """
         session = self.get_session(session_id)
-        
+
         if not session.use_dap:
             return BreakpointResponse(
                 hit=False,
@@ -748,7 +789,7 @@ class SessionManager:
                     message="Step operations require DAP integration (set useDap=true when creating session)",
                 ),
             )
-        
+
         if not session.dap_wrapper:
             return BreakpointResponse(
                 hit=False,
@@ -758,7 +799,7 @@ class SessionManager:
                     message="DAP session not initialized",
                 ),
             )
-        
+
         if session.status != SessionStatus.PAUSED:
             return BreakpointResponse(
                 hit=False,
@@ -768,13 +809,13 @@ class SessionManager:
                     message=f"Cannot step from state: {session.status}. Must be PAUSED.",
                 ),
             )
-        
+
         session.update_status(SessionStatus.RUNNING)
-        
+
         with Timer() as timer:
             try:
                 response = session.dap_wrapper.step_over(timeout=DEFAULT_TIMEOUT_SECONDS)
-                
+
                 # Update session state
                 if response.hit:
                     session.update_status(SessionStatus.PAUSED)
@@ -784,10 +825,10 @@ class SessionManager:
                     session.update_status(SessionStatus.COMPLETED)
                 elif response.error:
                     session.update_status(SessionStatus.ERROR)
-                
+
                 session.update_timings(timer.elapsed_ms)
                 return response
-                
+
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
                 return BreakpointResponse(
@@ -814,7 +855,7 @@ class SessionManager:
             ValueError: If session is not using DAP
         """
         session = self.get_session(session_id)
-        
+
         if not session.use_dap:
             return BreakpointResponse(
                 hit=False,
@@ -824,7 +865,7 @@ class SessionManager:
                     message="Step operations require DAP integration (set useDap=true when creating session)",
                 ),
             )
-        
+
         if not session.dap_wrapper:
             return BreakpointResponse(
                 hit=False,
@@ -834,7 +875,7 @@ class SessionManager:
                     message="DAP session not initialized",
                 ),
             )
-        
+
         if session.status != SessionStatus.PAUSED:
             return BreakpointResponse(
                 hit=False,
@@ -844,13 +885,13 @@ class SessionManager:
                     message=f"Cannot step from state: {session.status}. Must be PAUSED.",
                 ),
             )
-        
+
         session.update_status(SessionStatus.RUNNING)
-        
+
         with Timer() as timer:
             try:
                 response = session.dap_wrapper.step_out(timeout=DEFAULT_TIMEOUT_SECONDS)
-                
+
                 # Update session state
                 if response.hit:
                     session.update_status(SessionStatus.PAUSED)
@@ -860,10 +901,10 @@ class SessionManager:
                     session.update_status(SessionStatus.COMPLETED)
                 elif response.error:
                     session.update_status(SessionStatus.ERROR)
-                
+
                 session.update_timings(timer.elapsed_ms)
                 return response
-                
+
             except Exception as e:
                 session.update_status(SessionStatus.ERROR)
                 return BreakpointResponse(

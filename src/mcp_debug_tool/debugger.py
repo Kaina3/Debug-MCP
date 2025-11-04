@@ -31,14 +31,13 @@ class DebugController(bdb.Bdb):
         self.globals_dict: dict[str, Any] = {}  # Persistent globals for continue
         self.script_code = None  # Compiled code for continue
         self.script_path: Path | None = None  # Script path for reference
-    
+
     def _should_skip_frame(self, filename: str) -> bool:
         """Check if we should skip tracing this frame."""
         # Skip frozen/internal modules
         if filename.startswith("<frozen ") or filename.startswith("<string"):
             return True
         # Skip standard library modules (but NOT site-packages)
-        import sys
         import sysconfig
         stdlib_path = sysconfig.get_path("stdlib")
         if stdlib_path and filename.startswith(stdlib_path):
@@ -46,7 +45,7 @@ class DebugController(bdb.Bdb):
             if "site-packages" not in filename:
                 return True
         return False
-    
+
     def _reset_breakpoint_state(self):
         """
         Reset only breakpoint-related state for next breakpoint.
@@ -74,14 +73,14 @@ class DebugController(bdb.Bdb):
         filename = frame.f_code.co_filename
         if self._should_skip_frame(filename):
             return
-        
+
         # Normalize paths for comparison
         try:
             frame_file = Path(filename).resolve()
         except (ValueError, OSError):
             # Skip if path is invalid
             return
-            
+
         target_file = Path(self.target_breakpoint[0]).resolve()
         target_line = self.target_breakpoint[1]
 
@@ -121,7 +120,7 @@ class DebugController(bdb.Bdb):
             try:
                 repr_str, is_truncated = safe_repr(value, depth=0, max_depth=MAX_DEPTH)
                 var_type = type(value).__name__
-                
+
                 locals_dict[name] = {
                     "type": var_type,
                     "repr": repr_str,
@@ -133,17 +132,17 @@ class DebugController(bdb.Bdb):
                     try:
                         size = len(value)
                         locals_dict[name]["length"] = size
-                        
+
                         # Determine if indexed (list, tuple, etc.) or named (dict, etc.)
                         if isinstance(value, (list, tuple, set, frozenset, range)):
                             locals_dict[name]["isIndexed"] = True
                         elif isinstance(value, dict):
                             locals_dict[name]["hasNamedProperties"] = True
                             locals_dict[name]["namedCount"] = size
-                        
+
                         if size > MAX_CONTAINER_ITEMS:
                             locals_dict[name]["isTruncated"] = True
-                        
+
                         # Mark as expandable if it has items
                         if size > 0:
                             locals_dict[name]["isExpandable"] = True
@@ -275,13 +274,13 @@ class DebugController(bdb.Bdb):
 
         # Create a new debugger instance to avoid bdb state corruption
         new_debugger = DebugController()
-        
+
         # Transfer state from current debugger
         new_debugger.globals_dict = self.globals_dict.copy()  # Copy globals
         new_debugger.script_code = self.script_code
         new_debugger.script_path = self.script_path
         new_debugger.target_breakpoint = (str(file), line)
-        
+
         # Run the new debugger
         try:
             new_debugger.reset()
@@ -311,7 +310,7 @@ class DebugController(bdb.Bdb):
 
         # Build response from new debugger
         response = new_debugger._build_continue_response()
-        
+
         # Return both response and new debugger instance
         return (response, new_debugger)
 
