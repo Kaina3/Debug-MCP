@@ -102,19 +102,19 @@ class DAPClient:
             server_socket.bind((host, port))
             server_socket.listen(1)
             server_socket.settimeout(timeout)
-            
+
             logger.info(f"Listening for DAP connection on {host}:{port}")
-            
+
             # Accept connection from debugpy
             client_socket, addr = server_socket.accept()
             logger.info(f"Accepted DAP connection from {addr}")
-            
+
             # Configure client socket
             client_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            
+
             # Store as our communication socket
             self.socket = client_socket
-            
+
             # Start receiver thread
             self._stop_receiver.clear()
             self._receiver_thread = threading.Thread(
@@ -123,8 +123,8 @@ class DAPClient:
                 name="DAPClientReceiver"
             )
             self._receiver_thread.start()
-            
-        except socket.timeout:
+
+        except TimeoutError:
             raise ConnectionError(f"Timeout waiting for DAP connection on {host}:{port}")
         except Exception as e:
             logger.error(f"Failed to listen for DAP connection: {e}")
@@ -346,10 +346,10 @@ class DAPClient:
 
             # Extract message body
             message_body = self._read_buffer[body_start_pos:message_end_pos]
-            
+
             # Remove this message from buffer
             self._read_buffer = self._read_buffer[message_end_pos:]
-            
+
             # Parse JSON
             body = message_body.decode('utf-8')
             logger.debug(f"Body: {body[:200]}...")  # First 200 chars

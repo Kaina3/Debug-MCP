@@ -45,11 +45,11 @@ class DAPSyncWrapper:
         self.debugpy_port = debugpy_port
         self.debugpy_process: subprocess.Popen | None = None
         self.client = DAPClient()
-        
+
         # Register event handler immediately after client creation
         # This ensures we don't miss any events
         self.client.add_event_handler(self._on_dap_event)
-        
+
         # Event-type specific queues for efficient event routing
         self.event_queues: dict[str, queue.Queue[dict[str, Any]]] = {
             'initialized': queue.Queue(),
@@ -63,7 +63,7 @@ class DAPSyncWrapper:
         }
         # General queue for unknown/unexpected events
         self.general_event_queue: queue.Queue[dict[str, Any]] = queue.Queue()
-        
+
         self._initialized = False
         self._configuration_done = False  # Track if configurationDone has been sent
         self._thread_id: int | None = None
@@ -105,7 +105,7 @@ class DAPSyncWrapper:
             # Allocate port if not specified
             if not self.debugpy_port:
                 self.debugpy_port = self._find_free_port()
-            
+
             # Start listening in a separate thread so we can launch debugpy
             listen_thread = threading.Thread(
                 target=self._connect_client,
@@ -113,7 +113,7 @@ class DAPSyncWrapper:
                 name="DAPListen"
             )
             listen_thread.start()
-            
+
             # Give the listen socket a moment to bind
             time.sleep(0.1)
 
@@ -193,18 +193,18 @@ class DAPSyncWrapper:
                 # 1. Wait for the entry breakpoint stop event
                 # 2. Get thread ID
                 # 3. Continue past the entry breakpoint to reach user breakpoints
-                
+
                 logger.debug("First breakpoint call - waiting for entry breakpoint stop")
-                
+
                 # Wait for stopped event at entry breakpoint (debugpy.breakpoint())
                 entry_stop_event = self._wait_for_event('stopped', timeout=5.0)
                 if not entry_stop_event:
                     raise RuntimeError("Did not receive entry breakpoint stop event")
-                
+
                 # Get thread ID from the stop event
                 self._thread_id = entry_stop_event['body'].get('threadId')
                 logger.debug(f"Stopped at entry breakpoint, thread ID: {self._thread_id}")
-                
+
                 # Continue past the entry breakpoint
                 self._continue_execution()
                 logger.debug("Continued past entry breakpoint, now waiting for user breakpoint")
@@ -530,7 +530,7 @@ class DAPSyncWrapper:
 
         # Create wrapper script that uses debugpy.connect()
         # This makes debugpy connect TO our listening socket
-        # 
+        #
         # KEY INSIGHT: debugpy.breakpoint() creates an initial breakpoint
         # that prevents execution until DAP client sends configurationDone.
         # This ensures breakpoints can be set before the script runs.
@@ -617,7 +617,7 @@ with open({repr(str(script_path))}, 'r') as f:
             self.client.listen(self.debugpy_host, self.debugpy_port, timeout=30.0)
             logger.info("debugpy connected successfully (reverse connection)")
         except ConnectionError as e:
-            raise ConnectionError(f"debugpy failed to connect within timeout") from e
+            raise ConnectionError("debugpy failed to connect within timeout") from e
 
     # ========================================
     # Internal: DAP initialization sequence
@@ -788,7 +788,7 @@ with open({repr(str(script_path))}, 'r') as f:
                     'repr': value,
                     'isTruncated': False,
                 }
-                
+
                 # For collection types, use evaluate to get accurate length
                 collection_types = ('list', 'tuple', 'dict', 'set', 'str', 'frozenset', 'bytes', 'bytearray')
                 if var_type in collection_types:
@@ -798,33 +798,33 @@ with open({repr(str(script_path))}, 'r') as f:
                             'frameId': frame_id,
                             'context': 'watch',
                         })
-                        
+
                         if eval_response.get('success'):
                             length_str = eval_response.get('body', {}).get('result', '')
                             try:
                                 length = int(length_str)
                                 var_info['length'] = length
-                                
+
                                 # Mark as indexed for list-like types
                                 if var_type in ('list', 'tuple', 'str', 'bytes', 'bytearray'):
                                     var_info['isIndexed'] = True
-                                
+
                                 # Mark as having named properties for dict-like types
                                 if var_type in ('dict',):
                                     var_info['hasNamedProperties'] = True
                                     var_info['namedCount'] = length
-                                
+
                                 # Mark large collections as truncated
                                 if length > 100:
                                     var_info['isTruncated'] = True
-                                    
+
                             except (ValueError, TypeError):
                                 # If we can't parse the length, just skip it
                                 pass
                     except Exception:
                         # If evaluate fails, fall back to checking variablesReference
                         pass
-                
+
                 # If variable has children (is expandable), note it
                 # Empty collections should not be marked as expandable
                 if variables_ref > 0:
@@ -832,7 +832,7 @@ with open({repr(str(script_path))}, 'r') as f:
                     if 'length' not in var_info or var_info['length'] > 0:
                         var_info['isExpandable'] = True
                         var_info['variablesReference'] = variables_ref
-                
+
                 all_vars[name] = var_info
 
         return all_vars
@@ -850,7 +850,7 @@ with open({repr(str(script_path))}, 'r') as f:
         """
         event_type = event.get('event', 'unknown')
         logger.debug(f"Received DAP event: {event_type}")
-        
+
         # Route to specific queue if available
         if event_type in self.event_queues:
             self.event_queues[event_type].put(event)
@@ -892,19 +892,19 @@ with open({repr(str(script_path))}, 'r') as f:
                 # Fall back to searching general queue for unknown event types
                 logger.debug(f"Searching general queue for '{event_type}' event")
                 start_time = time.time()
-                
+
                 # Temporarily store events we don't want
                 temp_events = []
-                
+
                 try:
                     while time.time() - start_time < timeout:
                         remaining_timeout = timeout - (time.time() - start_time)
                         if remaining_timeout <= 0:
                             break
-                            
+
                         try:
                             event = self.general_event_queue.get(timeout=min(0.1, remaining_timeout))
-                            
+
                             if event.get('event') == event_type:
                                 # Found it! Re-queue the others and return
                                 for temp_event in temp_events:
@@ -914,22 +914,22 @@ with open({repr(str(script_path))}, 'r') as f:
                             else:
                                 # Not the one we want, save for later
                                 temp_events.append(event)
-                                
+
                         except queue.Empty:
                             continue
-                    
+
                     # Timeout - re-queue everything we took out
                     for temp_event in temp_events:
                         self.general_event_queue.put(temp_event)
-                    
+
                 finally:
                     # Ensure we always re-queue in case of exception
                     pass
-                    
+
         except queue.Empty:
             logger.warning(f"Timeout waiting for event: {event_type} (timeout={timeout}s)")
             return None
-        
+
         logger.warning(f"Timeout waiting for event: {event_type} (timeout={timeout}s)")
         return None
 

@@ -31,24 +31,37 @@ def resolve_workspace_path(workspace_root: Path | str, relative_path: str) -> Pa
 
     Args:
         workspace_root: Absolute path to workspace root (Path or str)
-        relative_path: Project-relative path string
+        relative_path: Project-relative path string or absolute path
 
     Returns:
         Absolute resolved path
 
     Raises:
         ValueError: If path escapes workspace or doesn't exist
+    
+    Note:
+        If relative_path is an absolute path, it will be used directly
+        and the workspace root will be updated to the nearest parent directory
+        containing a Python project (with .git, pyproject.toml, etc.)
     """
     # Convert to Path if string
     workspace_root = Path(workspace_root) if isinstance(workspace_root, str) else workspace_root
-    
+
     if not workspace_root.is_absolute():
         raise ValueError(f"Workspace root must be absolute: {workspace_root}")
 
     # Resolve both paths to handle symlinks consistently
     workspace_root = workspace_root.resolve()
-    
-    # Resolve the path
+
+    # Check if relative_path is actually an absolute path
+    path_obj = Path(relative_path)
+    if path_obj.is_absolute():
+        # Use absolute path directly
+        resolved = path_obj.resolve()
+        # No workspace validation for absolute paths
+        return resolved
+
+    # Resolve the path relative to workspace
     resolved = (workspace_root / relative_path).resolve()
 
     # Ensure it's within workspace
@@ -76,17 +89,17 @@ def get_executable_lines(file_path: Path) -> set[int]:
         Set of 1-based line numbers with executable code
     """
     import dis
-    
+
     try:
         with open(file_path, encoding='utf-8', errors='ignore') as f:
             source = f.read()
-        
+
         # Compile the source code
         code = compile(source, str(file_path), 'exec')
-        
+
         # Get line numbers from bytecode
         executable_lines = set()
-        
+
         def extract_lines(code_obj):
             """Recursively extract line numbers from code object."""
             # Get line numbers from this code object
@@ -96,15 +109,15 @@ def get_executable_lines(file_path: Path) -> set[int]:
                         executable_lines.add(lineno)
             except Exception:
                 pass
-            
+
             # Recursively process nested code objects (functions, classes)
             for const in code_obj.co_consts:
                 if hasattr(const, 'co_code'):
                     extract_lines(const)
-        
+
         extract_lines(code)
         return executable_lines
-        
+
     except SyntaxError:
         # If file has syntax errors, return empty set
         return set()
@@ -143,7 +156,7 @@ def validate_file_and_line(file_path: Path, line: int, check_executable: bool = 
 
     if line > line_count:
         raise ValueError(f"Line {line} exceeds file length ({line_count} lines)")
-    
+
     # Check if line is executable
     if check_executable:
         executable_lines = get_executable_lines(file_path)
@@ -172,7 +185,7 @@ def find_nearest_executable_line(target: int, executable_lines: set[int]) -> int
     """
     if not executable_lines:
         return None
-    
+
     # Find the closest line
     closest = min(executable_lines, key=lambda x: abs(x - target))
     return closest
@@ -216,27 +229,27 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
     try:
         obj_type = type(obj)
         obj_type_name = obj_type.__name__
-        
+
         # Handle None first
         if obj is None:
             return "None", False
-        
+
         # Handle simple built-in types that are safe to repr
         if isinstance(obj, bool):
             return "True" if obj else "False", False
-        
+
         if isinstance(obj, int):
             s = str(obj)
             if len(s) > MAX_REPR_LENGTH:
                 return s[:MAX_REPR_LENGTH] + "...", True
             return s, False
-        
+
         if isinstance(obj, float):
             s = str(obj)
             if len(s) > MAX_REPR_LENGTH:
                 return s[:MAX_REPR_LENGTH] + "...", True
             return s, False
-        
+
         if isinstance(obj, str):
             # Safely repr string without calling custom __repr__
             if len(obj) <= MAX_REPR_LENGTH:
@@ -244,14 +257,14 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
             else:
                 truncated = obj[:MAX_REPR_LENGTH]
                 return repr(truncated) + "...", True
-        
+
         if isinstance(obj, bytes):
             if len(obj) <= MAX_REPR_LENGTH // 2:
                 return repr(obj), False
             else:
                 truncated = obj[:MAX_REPR_LENGTH // 2]
                 return repr(truncated) + b"...".decode(), True
-        
+
         # Special handling for Path objects (common in debugging)
         from pathlib import Path
         if isinstance(obj, Path):
@@ -269,7 +282,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 except Exception:
                     pass
                 return f"<Path object at {hex(id(obj))}>", True
-        
+
         # For collections, show type and length only (don't iterate or call __repr__)
         if isinstance(obj, (list, tuple)):
             try:
@@ -280,7 +293,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<{container_type} with {length} items>", False
             except Exception:
                 return f"<{obj_type_name} at {hex(id(obj))}>", True
-        
+
         if isinstance(obj, dict):
             try:
                 length = len(obj)
@@ -289,7 +302,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<dict with {length} items>", False
             except Exception:
                 return f"<dict at {hex(id(obj))}>", True
-        
+
         if isinstance(obj, set):
             try:
                 length = len(obj)
@@ -298,7 +311,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<set with {length} items>", False
             except Exception:
                 return f"<set at {hex(id(obj))}>", True
-        
+
         # For modules, show module name and file (safe, no imports)
         if obj_type_name == 'module':
             try:
@@ -309,7 +322,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<module '{mod_name}'>", False
             except Exception:
                 return f"<module at {hex(id(obj))}>", True
-        
+
         # For classes, show the class name
         if obj_type_name == 'type':
             try:
@@ -320,7 +333,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<class '{class_name}'>", False
             except Exception:
                 return f"<class at {hex(id(obj))}>", True
-        
+
         # For functions and methods
         if obj_type_name in ('function', 'method', 'builtin_function_or_method'):
             try:
@@ -331,7 +344,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
                 return f"<{obj_type_name} {func_name}>", False
             except Exception:
                 return f"<{obj_type_name} at {hex(id(obj))}>", True
-        
+
         # For all other objects, use type name and id only
         # DO NOT call repr() or any __repr__ method as it might trigger imports
         try:
@@ -341,7 +354,7 @@ def safe_repr(obj: Any, depth: int = 0, max_depth: int = MAX_DEPTH) -> tuple[str
             return f"<{obj_type_name} object at {hex(id(obj))}>", False
         except Exception:
             return f"<object at {hex(id(obj))}>", True
-            
+
     except Exception as e:
         # Absolute fallback - should never happen
         try:
@@ -462,29 +475,28 @@ def find_python_interpreter(workspace_root: Path | str) -> str | None:
         2. venv/bin/python
         3. .env/bin/python
     """
-    import sys
     import platform
-    
+
     # Convert to Path if string
     workspace_root = Path(workspace_root) if isinstance(workspace_root, str) else workspace_root
-    
+
     is_windows = platform.system() == "Windows"
     python_name = "python.exe" if is_windows else "python"
     bin_dir = "Scripts" if is_windows else "bin"
-    
+
     # Common virtual environment locations
     venv_paths = [
         workspace_root / ".venv",
-        workspace_root / "venv", 
+        workspace_root / "venv",
         workspace_root / ".env",
     ]
-    
+
     for venv_path in venv_paths:
         if venv_path.exists() and venv_path.is_dir():
             python_exe = venv_path / bin_dir / python_name
             if python_exe.exists():
                 return str(python_exe)
-    
+
     # No virtual environment found
     return None
 

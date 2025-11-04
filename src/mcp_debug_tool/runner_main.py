@@ -12,7 +12,7 @@ Communication via JSON Lines on stdin/stdout.
 
 import json
 import sys
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -20,8 +20,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from mcp_debug_tool.debugger import DebugController
-from mcp_debug_tool.utils import DEFAULT_TIMEOUT_SECONDS, format_traceback
-from mcp_debug_tool.schemas import ExecutionError
 
 
 def _convert_paths_to_str(obj):
@@ -57,11 +55,11 @@ class StdioDebugRunner:
         self.workspace_root = workspace_root
         self.debugger = DebugController()
         self._setup_python_path(workspace_root)
-        
+
         # Save original stdout/stderr
         self._original_stdout = sys.stdout
         self._original_stderr = sys.stderr
-        
+
         # Redirect print to stderr to keep stdout clean for JSON
         import builtins
         self._original_print = builtins.print
@@ -70,13 +68,13 @@ class StdioDebugRunner:
     def _setup_python_path(self, workspace_root: Path):
         """Setup Python path to include workspace's virtual environment."""
         import os
-        
+
         venv_paths = [
             workspace_root / ".venv",
             workspace_root / "venv",
             workspace_root / ".env",
         ]
-        
+
         for venv_path in venv_paths:
             if venv_path.exists():
                 lib_path = venv_path / "lib"
@@ -98,18 +96,17 @@ class StdioDebugRunner:
 
     def run(self):
         """Main loop - read commands from stdin, write responses to stdout."""
-        import os
-        
+
         try:
             for line in sys.stdin:
                 line = line.strip()
                 if not line:
                     continue
-                
+
                 try:
                     message = json.loads(line)
                     command = message.get("command")
-                    
+
                     if command == "run_to_breakpoint":
                         self._handle_run_to_breakpoint(message)
                     elif command == "continue":
@@ -118,12 +115,12 @@ class StdioDebugRunner:
                         break
                     else:
                         self._send_error(f"Unknown command: {command}")
-                
+
                 except json.JSONDecodeError as e:
                     self._send_error(f"Invalid JSON: {e}")
                 except Exception as e:
                     self._send_error(f"Command error: {type(e).__name__}: {e}")
-        
+
         except Exception as e:
             self._send_error(f"Runner error: {type(e).__name__}: {e}")
 
@@ -156,11 +153,11 @@ class StdioDebugRunner:
                     # Read and compile with normal stdout
                     with open(script_path) as f:
                         code = f.read()
-                    
+
                     compiled = compile(code, str(script_path), "exec")
                     self.debugger.script_code = compiled
                     self.debugger.script_path = script_path
-                    
+
                     # Initialize globals
                     self.debugger.globals_dict = {
                         "__name__": "__main__",
@@ -170,7 +167,7 @@ class StdioDebugRunner:
                     # Compilation error - send immediately without capture
                     self._send_error(f"Compilation error: {type(e).__name__}: {e}")
                     return
-            
+
             # Set breakpoint target
             self.debugger.breakpoint_hit = False
             self.debugger.current_frame = None
@@ -190,7 +187,7 @@ class StdioDebugRunner:
             try:
                 response_data = response.model_dump(mode='json')
                 response_data = _convert_paths_to_str(response_data)
-                
+
                 # Add captured output to response
                 stdout_content = captured_stdout.getvalue()
                 stderr_content = captured_stderr.getvalue()
@@ -198,7 +195,7 @@ class StdioDebugRunner:
                     response_data["_captured_stdout"] = stdout_content
                 if stderr_content:
                     response_data["_captured_stderr"] = stderr_content
-                    
+
             except Exception as e:
                 print(f"DEBUG: model_dump failed: {type(e).__name__}: {e}", file=self._original_stderr)
                 raise
@@ -218,7 +215,7 @@ class StdioDebugRunner:
             if not file or not line:
                 self._send_error("Continue requires file and line parameters")
                 return
-            
+
             if not self.debugger.globals_dict:
                 self._send_error("No active execution context. Run to breakpoint first.")
                 return
@@ -229,12 +226,12 @@ class StdioDebugRunner:
             with redirect_stdout(captured_stdout), redirect_stderr(captured_stderr):
                 response, new_debugger = self.debugger.continue_execution(file, line)
             self.debugger = new_debugger
-            
+
             # Convert response to dict
             try:
                 response_data = response.model_dump(mode='json')
                 response_data = _convert_paths_to_str(response_data)
-                
+
                 # Add captured output
                 stdout_content = captured_stdout.getvalue()
                 stderr_content = captured_stderr.getvalue()
@@ -242,11 +239,11 @@ class StdioDebugRunner:
                     response_data["_captured_stdout"] = stdout_content
                 if stderr_content:
                     response_data["_captured_stderr"] = stderr_content
-                    
+
             except Exception as e:
                 print(f"DEBUG: model_dump failed in continue: {type(e).__name__}: {e}", file=self._original_stderr)
                 raise
-            
+
             self._send_response({"status": "success", "data": response_data})
 
         except Exception as e:
@@ -269,7 +266,7 @@ def main():
     if len(sys.argv) < 2:
         print("Usage: python runner_main.py <workspace_root>", file=sys.stderr)
         sys.exit(1)
-    
+
     workspace_root = Path(sys.argv[1])
     runner = StdioDebugRunner(workspace_root)
     runner.run()
